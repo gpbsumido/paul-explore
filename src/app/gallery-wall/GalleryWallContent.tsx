@@ -23,6 +23,7 @@ import { FRAME_SIZES, type Orientation } from "./_lib/frames";
 import {
   estimatePrintCost,
   formatCad,
+  taxOn,
   taxRateFor,
   withTax,
   PRICE_SOURCE,
@@ -1001,9 +1002,7 @@ export default function GalleryWallContent({ initialState }: Props) {
                             %)
                           </dt>
                           <dd className="tabular-nums text-foreground">
-                            {formatCad(
-                              Math.round(cost.total * tax.rate * 100) / 100,
-                            )}
+                            {formatCad(taxOn(cost.total, tax.rate))}
                           </dd>
                         </div>
                         <div className="mt-1 flex items-baseline justify-between gap-2 border-t border-border pt-1.5">

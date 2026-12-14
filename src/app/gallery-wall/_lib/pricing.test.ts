@@ -3,6 +3,7 @@ import {
   estimatePrintCost,
   formatCad,
   PRINT_PRICES_CAD,
+  taxOn,
   taxRateFor,
   withTax,
 } from "./pricing";
@@ -111,5 +112,22 @@ describe("withTax", () => {
   it("adds the rate and rounds to cents", () => {
     expect(withTax(100, 0.13)).toBe(113);
     expect(withTax(17.18, 0.13)).toBe(19.41);
+  });
+
+  it("is the subtotal plus the tax line, so the receipt adds up", () => {
+    // $1.50 in Ontario: 19.5 cents of tax rounds up to $0.20, so $1.70.
+    expect(taxOn(1.5, 0.13)).toBe(0.2);
+    expect(withTax(1.5, 0.13)).toBe(1.7);
+
+    const rates = [0.05, 0.11, 0.12, 0.13, 0.14, 0.14975, 0.15];
+    for (let c = 1; c <= 20_000; c++) {
+      const subtotal = c / 100;
+      for (const rate of rates) {
+        const tax = taxOn(subtotal, rate);
+        expect(Math.round(withTax(subtotal, rate) * 100)).toBe(
+          c + Math.round(tax * 100),
+        );
+      }
+    }
   });
 });
