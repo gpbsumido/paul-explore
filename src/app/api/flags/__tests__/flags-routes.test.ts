@@ -443,6 +443,24 @@ describe("PATCH /api/flags/:flagKey", () => {
     expect(res.status).toBe(200);
   });
 
+  it("asks a signed-in visitor whose token can't be refreshed to sign in again, instead of a 500", async () => {
+    vi.mocked(auth0.getSession).mockResolvedValue(nonAdmin);
+    vi.mocked(auth0.getAccessToken).mockRejectedValue(new Error("refresh token expired"));
+    const { PATCH } = await import("@/app/api/flags/[flagKey]/route");
+
+    const res = await PATCH(
+      patchRequest({ environment: "production", enabled: false }),
+      params("new-checkout"),
+    );
+
+    expect(res.status).toBe(401);
+    expect((await res.json()).error).toMatch(/sign in/i);
+    expect(patchFlagOnApi).not.toHaveBeenCalled();
+    expect(forgiveUnexpectedOutput()).toEqual([
+      "[flags PATCH] could not get an access token: Error: refresh token expired",
+    ]);
+  });
+
   it("blocks a signed-in-tier flag from someone signed out", async () => {
     vi.mocked(auth0.getSession).mockResolvedValue(null);
     const { PATCH } = await import("@/app/api/flags/[flagKey]/route");
