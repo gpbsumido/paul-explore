@@ -51,7 +51,8 @@ export interface UseCalendarEventsReturn {
  * beats bandwidth savings here.
  *
  * initialEvents feeds placeholderData so SSR-seeded events show up immediately
- * with no loading state on first paint. Because staleTime is 0 the query is
+ * with no loading state on first paint. After that, a new window shows the
+ * previous window's events while it loads. Because staleTime is 0 the query is
  * always considered stale, so TanStack Query queues a background refetch on
  * mount regardless of whether placeholder data was supplied.
  *
@@ -98,7 +99,11 @@ export function useCalendarEvents({
       return json.events;
     },
     staleTime: 0,
-    placeholderData: initialEvents,
+    // A static placeholder is reused for every new key, so each scroll that
+    // widened the window used to swap the grid back to the server's month (or
+    // to nothing without a seed) until the fetch landed. Keep what we last had
+    // instead, and only fall back to the seed before anything has loaded.
+    placeholderData: (previousData) => previousData ?? initialEvents,
   });
 
   /** Flat list of events for the current date window. */
