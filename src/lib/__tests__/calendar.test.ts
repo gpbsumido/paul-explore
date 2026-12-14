@@ -310,6 +310,42 @@ describe("layoutDayEvents", () => {
     ]);
   });
 
+  it("never draws two events that overlap in time on top of each other", () => {
+    // P and Q overlap from 9:30 to 10:00. Q also overlaps R, which sits in a
+    // fourth column, so Q used to be cut into quarters while P, which never
+    // touches R, was cut into thirds -- and P's middle third (33-67%) ran
+    // into Q's second quarter (50-75%).
+    const events = [
+      makeEvent({ id: "A", startDate: "2024-03-15T09:00:00", endDate: "2024-03-15T13:00:00" }),
+      makeEvent({ id: "P", startDate: "2024-03-15T09:00:00", endDate: "2024-03-15T10:00:00" }),
+      makeEvent({ id: "Q", startDate: "2024-03-15T09:30:00", endDate: "2024-03-15T12:00:00" }),
+      makeEvent({ id: "P2", startDate: "2024-03-15T10:00:00", endDate: "2024-03-15T12:00:00" }),
+      makeEvent({ id: "R", startDate: "2024-03-15T10:30:00", endDate: "2024-03-15T11:00:00" }),
+    ];
+    const layouts = layoutDayEvents(events, ROW_HEIGHT);
+
+    // The same left/right fractions DayView and WeekView position with.
+    const box = (l: (typeof layouts)[number]) => [
+      l.column / l.totalColumns,
+      (l.column + 1) / l.totalColumns,
+    ];
+    const ms = (iso: string) => new Date(iso).getTime();
+    const collisions: string[] = [];
+    for (const a of layouts) {
+      for (const b of layouts) {
+        if (a.ev.id >= b.ev.id) continue;
+        const overlapInTime =
+          ms(a.ev.startDate) < ms(b.ev.endDate) && ms(b.ev.startDate) < ms(a.ev.endDate);
+        const [aLeft, aRight] = box(a);
+        const [bLeft, bRight] = box(b);
+        const overlapOnScreen = aLeft < bRight && bLeft < aRight;
+        if (overlapInTime && overlapOnScreen) collisions.push(`${a.ev.id}/${b.ev.id}`);
+      }
+    }
+
+    expect(collisions).toEqual([]);
+  });
+
   it("puts the longer of two events that start together in the first column", () => {
     const short = makeEvent({ id: "short", startDate: "2024-03-15T09:00:00", endDate: "2024-03-15T09:30:00" });
     const long = makeEvent({ id: "long", startDate: "2024-03-15T09:00:00", endDate: "2024-03-15T11:00:00" });
