@@ -330,3 +330,38 @@ describe("GET /api/zeroproof/leagues/mine", () => {
     expect(await res.json()).toEqual({ error: "Failed to load your leagues" });
   });
 });
+
+describe("DELETE /api/zeroproof/leagues/:id/espn-leagues/:espnId", () => {
+  const params = { params: Promise.resolve({ id: "lg-1", espnId: "e1" }) };
+  const request = () =>
+    new NextRequest("http://localhost/api/zeroproof/leagues/lg-1/espn-leagues/e1", {
+      method: "DELETE",
+    });
+
+  it("removes the ESPN league and answers 204", async () => {
+    signedIn();
+    vi.mocked(fetchUpstream).mockResolvedValue({
+      ok: true,
+      response: new Response(null, { status: 204 }),
+    });
+    const { DELETE } = await import("./[id]/espn-leagues/[espnId]/route");
+
+    const res = await DELETE(request(), params);
+
+    expect(res.status).toBe(204);
+    const [url, init] = vi.mocked(fetchUpstream).mock.calls[0];
+    expect(url).toContain("/api/zeroproof/leagues/lg-1/espn-leagues/e1");
+    expect(init?.method).toBe("DELETE");
+  });
+
+  it("passes a refused removal through instead of reporting 204", async () => {
+    signedIn();
+    vi.mocked(fetchUpstream).mockResolvedValue(upstream({ error: "not commissioner" }, 403));
+    const { DELETE } = await import("./[id]/espn-leagues/[espnId]/route");
+
+    const res = await DELETE(request(), params);
+
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "Failed to remove ESPN league" });
+  });
+});
