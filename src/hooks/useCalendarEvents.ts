@@ -40,6 +40,23 @@ export interface UseCalendarEventsReturn {
 }
 
 /**
+ * Events from one calendar view that can stand in for another while it loads:
+ * all of them for the same calendar, the chosen calendar's own when narrowing
+ * from all calendars, and none otherwise.
+ */
+function carryOver(
+  events: CalendarEvent[] | undefined,
+  from: string | undefined,
+  to: string | null | undefined,
+): CalendarEvent[] | undefined {
+  if (!events) return undefined;
+  const target = to ?? undefined;
+  if (from === target) return events;
+  if (from === undefined) return events.filter((e) => e.calendarId === target);
+  return undefined;
+}
+
+/**
  * Manages calendar events for a given date window.
  *
  * The read side uses useQuery so navigating between months automatically
@@ -52,7 +69,8 @@ export interface UseCalendarEventsReturn {
  *
  * initialEvents feeds placeholderData so SSR-seeded events show up immediately
  * with no loading state on first paint. After that, a new window shows the
- * previous window's events while it loads. Because staleTime is 0 the query is
+ * previous window's events while it loads, as long as they belong to the
+ * calendar being shown (see carryOver). Because staleTime is 0 the query is
  * always considered stale, so TanStack Query queues a background refetch on
  * mount regardless of whether placeholder data was supplied.
  *
@@ -103,7 +121,13 @@ export function useCalendarEvents({
     // widened the window used to swap the grid back to the server's month (or
     // to nothing without a seed) until the fetch landed. Keep what we last had
     // instead, and only fall back to the seed before anything has loaded.
-    placeholderData: (previousData) => previousData ?? initialEvents,
+    // What we had only carries over for the same calendar, or narrowed from
+    // the all-calendars view (which the seed is): another calendar's events
+    // never show under this one.
+    placeholderData: (previousData, previousQuery) =>
+      previousData === undefined
+        ? carryOver(initialEvents, undefined, calendarId)
+        : carryOver(previousData, previousQuery?.queryKey[2].calendarId, calendarId),
   });
 
   /** Flat list of events for the current date window. */
