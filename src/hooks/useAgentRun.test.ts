@@ -313,4 +313,57 @@ describe("useAgentRun", () => {
       expect(text).not.toContain("Based on");
     }
   });
+
+  describe("lets go of the stream when the run ends early", () => {
+    /** A stream that never sends anything, and records being cancelled. */
+    function hangingStream() {
+      const cancel = vi.fn();
+      vi.mocked(createMockStream).mockReturnValueOnce({
+        stream: new ReadableStream<string>({ cancel }),
+        resume: () => {},
+      });
+      return cancel;
+    }
+
+    it("on stop()", async () => {
+      const cancel = hangingStream();
+      const { result } = renderHook(() => useAgentRun());
+      await act(async () => result.current.start("simple"));
+      await act(async () => result.current.stop());
+      expect(cancel).toHaveBeenCalledTimes(1);
+    });
+
+    it("on reset()", async () => {
+      const cancel = hangingStream();
+      const { result } = renderHook(() => useAgentRun());
+      await act(async () => result.current.start("simple"));
+      await act(async () => result.current.reset());
+      expect(cancel).toHaveBeenCalledTimes(1);
+    });
+
+    it("on unmount", async () => {
+      const cancel = hangingStream();
+      const { result, unmount } = renderHook(() => useAgentRun());
+      await act(async () => result.current.start("simple"));
+      unmount();
+      expect(cancel).toHaveBeenCalledTimes(1);
+    });
+
+    it("on deny(), since the paused script would otherwise wait forever", async () => {
+      const { result } = renderHook(() => useAgentRun());
+      await act(async () => {
+        result.current.start("approval");
+        await advanceInSteps(3000);
+      });
+      expect(result.current.state.status).toBe("awaiting_approval");
+
+      const reader = vi.spyOn(ReadableStreamDefaultReader.prototype, "cancel");
+      try {
+        await act(async () => result.current.deny());
+        expect(reader).toHaveBeenCalledTimes(1);
+      } finally {
+        reader.mockRestore();
+      }
+    });
+  });
 });
