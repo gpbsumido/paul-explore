@@ -9,6 +9,7 @@ import {
   summarizeRemittance,
 } from "@/lib/operator-tax";
 import { formatCAD } from "@/lib/operator-sales";
+import { browserTimeZone, zoneLabel } from "@/lib/operator-timezone";
 
 interface TaxTabProps {
   storeId: string;
@@ -31,9 +32,14 @@ export default function TaxTab({ storeId }: TaxTabProps) {
 
   const province = store ? getProvinceTax(store.province) : null;
 
+  // Sales are stored in UTC. Months are cut at midnight in the viewer's own
+  // zone, and the history says so, so a late-evening sale on the last of the
+  // month lands in the month the viewer would expect.
+  const timeZone = useMemo(() => browserTimeZone(), []);
+
   const history = useMemo(
-    () => (store ? buildTaxHistory(sales, store.province) : []),
-    [sales, store],
+    () => (store ? buildTaxHistory(sales, store.province, timeZone) : []),
+    [sales, store, timeZone],
   );
 
   const owed = useMemo(() => summarizeRemittance(history), [history]);
@@ -140,9 +146,16 @@ export default function TaxTab({ storeId }: TaxTabProps) {
       {/* Remittance history */}
       {history.length > 0 && (
         <section>
-          <h3 className="mb-2 text-sm font-semibold text-foreground">
+          <h3 className="text-sm font-semibold text-foreground">
             Remittance history
           </h3>
+          <p data-testid="tax-zone" className="mb-2 text-xs text-muted">
+            Months start at midnight{" "}
+            <span className="font-medium text-foreground">
+              {zoneLabel(timeZone)}
+            </span>{" "}
+            time, your local time.
+          </p>
           <div className="overflow-x-auto">
             <table className="w-full text-right text-xs">
               <caption className="sr-only">
