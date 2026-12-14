@@ -113,4 +113,23 @@ describe("proxy: what every pass-through carries", () => {
     });
     expect(res.cookies.get(SESSION_MARKER_COOKIE)).toMatchObject({ value: "", expires: new Date(0) });
   });
+
+  it("sends a signed-out visitor to login with the path to come back to", async () => {
+    stubAuth0({ signedIn: null });
+
+    const res = await proxy(request("/settings"));
+
+    const location = new URL(res.headers.get("location") ?? "");
+    expect(location.pathname).toBe("/auth/login");
+    expect(location.searchParams.get("returnTo")).toBe("/settings");
+  });
+
+  it("keeps the query string on the returnTo, so the page still knows what it was opened for", async () => {
+    stubAuth0({ signedIn: null });
+
+    const res = await proxy(request("/check-in/display?site=abc"));
+
+    const location = new URL(res.headers.get("location") ?? "");
+    expect(location.searchParams.get("returnTo")).toBe("/check-in/display?site=abc");
+  });
 });
