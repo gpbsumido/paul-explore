@@ -809,6 +809,54 @@ describe("when the operator API misbehaves", () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe("Invalid identifier");
   });
+
+  it.each([
+    [
+      "GET stores/:storeId",
+      async () =>
+        (await import("@/app/api/operator/stores/[storeId]/route")).GET(
+          makeRequest("/api/operator/stores/x"),
+          makeParams({ storeId: ".." }),
+        ),
+    ],
+    [
+      "GET stores/:storeId/promotions",
+      async () =>
+        (await import("@/app/api/operator/stores/[storeId]/promotions/route")).GET(
+          makeRequest("/api/operator/stores/x/promotions"),
+          makeParams({ storeId: ".." }),
+        ),
+    ],
+    [
+      "GET stores/:storeId/restock-sessions",
+      async () =>
+        (await import("@/app/api/operator/stores/[storeId]/restock-sessions/route")).GET(
+          makeRequest("/api/operator/stores/x/restock-sessions"),
+          makeParams({ storeId: ".." }),
+        ),
+    ],
+    [
+      "GET restock-sessions/:sessionId",
+      async () =>
+        (await import("@/app/api/operator/restock-sessions/[sessionId]/route")).GET(
+          makeRequest("/api/operator/restock-sessions/x"),
+          makeParams({ sessionId: ".." }),
+        ),
+    ],
+    [
+      "GET promotions/:promotionId/performance",
+      async () =>
+        (await import("@/app/api/operator/promotions/[promotionId]/performance/route")).GET(
+          makeRequest("/api/operator/promotions/x/performance"),
+          makeParams({ promotionId: ".." }),
+        ),
+    ],
+  ])("%s answers a path-climbing id with a 400, not a bare 500", async (_name, run) => {
+    const res = await run();
+
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe("Invalid identifier");
+  });
 });
 
 // ---------------------------------------------------------------------------
