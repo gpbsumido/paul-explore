@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useSyncExternalStore } from "react";
+import { useRef } from "react";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useInView } from "framer-motion";
 import { useCountUp } from "@/hooks/useCountUp";
 import { FEATURES, THOUGHTS } from "@/app/_shared/featureData.data";
@@ -48,11 +49,7 @@ function StatValue({
 export default function StatsStrip() {
   const ref = useRef<HTMLElement>(null);
   const inView = useInView(ref, { once: true, margin: "-10%" });
-  const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  const mounted = useHydrated();
 
   return (
     <section ref={ref} className="border-y border-border bg-surface">

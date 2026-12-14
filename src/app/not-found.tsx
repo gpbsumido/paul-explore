@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useSyncExternalStore, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { useHydrated } from "@/hooks/useHydrated";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { m, AnimatePresence } from "framer-motion";
@@ -390,18 +391,9 @@ const VARIANTS: Variant[] = [
 // Not Found page
 // ---------------------------------------------------------------------------
 
-const emptySubscribe = () => () => {};
-
-function useClientOnly() {
-  return useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  );
-}
 
 export default function NotFound() {
-  const mounted = useClientOnly();
+  const mounted = useHydrated();
   const router = useRouter();
   const [variantIndex] = useState(() =>
     Math.floor(Math.random() * VARIANTS.length),
