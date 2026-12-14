@@ -68,7 +68,7 @@ data: {}`,
 export default function AgentPatternsContent() {
   const [selectedScenario, setSelectedScenario] = useState<Scenario>("simple");
   const { state, start, stop, approve, deny, reset } = useAgentRun();
-  const { containerRef, isAtBottom, scrollToBottom } = useAutoScroll();
+  const { containerRef, isAtBottom, scrollToBottom } = useAutoScroll(undefined, state);
 
   const isRunning = state.status === "running";
   const isBusy =
