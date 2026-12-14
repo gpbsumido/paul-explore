@@ -18,6 +18,24 @@ const expense = (iso: string, cents: number, id = iso): Expense => ({
 const budget = (expenses: Expense[]): Budget => ({ ...STARTER_BUDGET, expenses });
 
 describe("HistoryPanel", () => {
+  it("cuts months at midnight in the viewer's zone and says which zone that is", () => {
+    // 9pm on Aug 31 in Toronto is already Sep 1 in UTC.
+    render(
+      <HistoryPanel
+        budget={budget([expense("2026-09-01T01:00:00Z", 1000, "aug-31-local")])}
+        now={NOW}
+        timeZone="America/Toronto"
+      />,
+    );
+
+    expect(screen.getByTestId("period-comparison")).toHaveTextContent(
+      "This month: $0.00 (−$10.00, −100%) vs last month $10.00",
+    );
+    expect(screen.getByTestId("history-zone")).toHaveTextContent(
+      "start at midnight Toronto time, your local time",
+    );
+  });
+
   it("compares the current month against the previous one", () => {
     render(
       <HistoryPanel
