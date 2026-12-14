@@ -1,9 +1,19 @@
+import {
+  weekdayOf,
+  zonedInstant,
+  zonedParts,
+} from "@/lib/operator-timezone";
 import type { Expense, Person } from "./types";
 
 /**
  * Pure read models over a list of expenses. Nothing here reaches for the clock:
  * the caller passes `now`, so every number is reproducible in a test and the
  * same function serves both the live page and a fixed-date unit test.
+ *
+ * Expenses are stored as UTC instants. Cycles, weeks, months and years are cut
+ * on the wall clock of `timeZone`, the viewer's zone on the page, so an expense
+ * at 9pm on New Year's Eve in Toronto counts in December. UTC is the default
+ * only so a caller that doesn't care gets a stable answer.
  */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -24,16 +34,18 @@ export function lastNDaysTotal(
 }
 
 /**
- * The day the current billing cycle started: the most recent occurrence of
- * `cycleStartDay` at or before `now`, dropping back to last month when `now` is
- * earlier in the month than the start day. Computed in UTC so it matches the
- * stored ISO timestamps regardless of the runtime timezone.
+ * The instant the current billing cycle started: midnight in `timeZone` on the
+ * most recent `cycleStartDay` at or before `now`, dropping back to last month
+ * when `now` is earlier in the month than the start day.
  */
-export function cycleStart(now: Date, cycleStartDay: number): Date {
-  const year = now.getUTCFullYear();
-  const month = now.getUTCMonth();
-  const monthOffset = now.getUTCDate() >= cycleStartDay ? 0 : -1;
-  return new Date(Date.UTC(year, month + monthOffset, cycleStartDay));
+export function cycleStart(
+  now: Date,
+  cycleStartDay: number,
+  timeZone: string = "UTC",
+): Date {
+  const { year, month, day } = zonedParts(now, timeZone);
+  const monthOffset = day >= cycleStartDay ? 0 : -1;
+  return zonedInstant(year, month + monthOffset, cycleStartDay, 0, timeZone);
 }
 
 /** The expenses in the current billing cycle, plus the cycle's start and total. */
@@ -41,8 +53,9 @@ export function currentCycle(
   expenses: Expense[],
   now: Date,
   cycleStartDay: number,
+  timeZone: string = "UTC",
 ): { start: Date; expenses: Expense[]; totalCents: number } {
-  const start = cycleStart(now, cycleStartDay);
+  const start = cycleStart(now, cycleStartDay, timeZone);
   const inCycle = expenses.filter(
     (e) => new Date(e.occurredAt).getTime() >= start.getTime(),
   );
@@ -70,35 +83,46 @@ const MONTHS = [
   "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
-/** The start of the period `date` falls in, in UTC. Weeks start on Monday. */
-export function periodStart(date: Date, g: Granularity): Date {
-  const y = date.getUTCFullYear();
-  const m = date.getUTCMonth();
-  if (g === "year") return new Date(Date.UTC(y, 0, 1));
-  if (g === "month") return new Date(Date.UTC(y, m, 1));
-  const day = new Date(Date.UTC(y, m, date.getUTCDate()));
-  const weekday = (day.getUTCDay() + 6) % 7; // Monday = 0
-  day.setUTCDate(day.getUTCDate() - weekday);
-  return day;
+/**
+ * The start of the period `date` falls in: local midnight in `timeZone`. Weeks
+ * start on Monday.
+ */
+export function periodStart(
+  date: Date,
+  g: Granularity,
+  timeZone: string = "UTC",
+): Date {
+  const parts = zonedParts(date, timeZone);
+  const { year, month, day } = parts;
+  if (g === "year") return zonedInstant(year, 1, 1, 0, timeZone);
+  if (g === "month") return zonedInstant(year, month, 1, 0, timeZone);
+  const weekday = (weekdayOf(parts) + 6) % 7; // Monday = 0
+  return zonedInstant(year, month, day - weekday, 0, timeZone);
 }
 
-/** Move `start` forward (or back, if n is negative) by n whole periods. */
-export function addPeriods(start: Date, g: Granularity, n: number): Date {
-  const y = start.getUTCFullYear();
-  const m = start.getUTCMonth();
-  const d = start.getUTCDate();
-  if (g === "year") return new Date(Date.UTC(y + n, 0, 1));
-  if (g === "month") return new Date(Date.UTC(y, m + n, 1));
-  return new Date(Date.UTC(y, m, d + n * 7));
+/**
+ * Move `start` forward (or back, if n is negative) by n whole periods, on the
+ * calendar of `timeZone`, so a month is a month even when the clocks change.
+ */
+export function addPeriods(
+  start: Date,
+  g: Granularity,
+  n: number,
+  timeZone: string = "UTC",
+): Date {
+  const { year, month, day } = zonedParts(start, timeZone);
+  if (g === "year") return zonedInstant(year + n, 1, 1, 0, timeZone);
+  if (g === "month") return zonedInstant(year, month + n, 1, 0, timeZone);
+  return zonedInstant(year, month, day + n * 7, 0, timeZone);
 }
 
-/** A human label for the period beginning at `start`. */
-function periodLabel(start: Date, g: Granularity): string {
-  const y = start.getUTCFullYear();
-  if (g === "year") return String(y);
-  const month = MONTHS[start.getUTCMonth()];
-  if (g === "month") return `${month} ${y}`;
-  return `Wk of ${month} ${start.getUTCDate()}`;
+/** A human label for the period beginning at `start`, read in `timeZone`. */
+function periodLabel(start: Date, g: Granularity, timeZone: string): string {
+  const { year, month, day } = zonedParts(start, timeZone);
+  if (g === "year") return String(year);
+  const name = MONTHS[month - 1];
+  if (g === "month") return `${name} ${year}`;
+  return `Wk of ${name} ${day}`;
 }
 
 /** One rolled-up period: when it starts, its label, and the cents in it. */
@@ -114,18 +138,23 @@ export function historicalTotals(
   now: Date,
   g: Granularity,
   count: number,
+  timeZone: string = "UTC",
 ): PeriodTotal[] {
-  const current = periodStart(now, g);
+  const current = periodStart(now, g, timeZone);
   return Array.from({ length: count }, (_, i) => {
-    const start = addPeriods(current, g, i - (count - 1));
-    const end = addPeriods(start, g, 1);
+    const start = addPeriods(current, g, i - (count - 1), timeZone);
+    const end = addPeriods(start, g, 1, timeZone);
     const totalCents = sumCents(
       expenses.filter((e) => {
         const t = new Date(e.occurredAt).getTime();
         return t >= start.getTime() && t < end.getTime();
       }),
     );
-    return { start: start.toISOString(), label: periodLabel(start, g), totalCents };
+    return {
+      start: start.toISOString(),
+      label: periodLabel(start, g, timeZone),
+      totalCents,
+    };
   });
 }
 
@@ -134,8 +163,9 @@ export function periodComparison(
   expenses: Expense[],
   now: Date,
   g: Granularity,
+  timeZone: string = "UTC",
 ): { currentCents: number; previousCents: number; deltaCents: number; deltaPct: number | null } {
-  const [previous, current] = historicalTotals(expenses, now, g, 2);
+  const [previous, current] = historicalTotals(expenses, now, g, 2, timeZone);
   const deltaCents = current.totalCents - previous.totalCents;
   return {
     currentCents: current.totalCents,
