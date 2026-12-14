@@ -19,10 +19,12 @@ export const POST = withOperatorErrors(
 );
 
 /** The store's restock history, newest first. */
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ storeId: string }> },
-) {
-  const { storeId } = await params;
-  return NextResponse.json({ sessions: await loadRestockSessions(storeId) });
-}
+export const GET = withOperatorErrors(
+  async (
+    _request: NextRequest,
+    { params }: { params: Promise<{ storeId: string }> },
+  ) => {
+    const { storeId } = await params;
+    return NextResponse.json({ sessions: await loadRestockSessions(storeId) });
+  },
+);
