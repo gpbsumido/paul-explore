@@ -5,13 +5,15 @@ import { parseBody } from "@/lib/parseBody";
 import { createPromotion, loadPromotions } from "@/lib/operator-bff";
 
 /** Every promotion for a store, with a status derived per read. */
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ storeId: string }> },
-) {
-  const { storeId } = await params;
-  return NextResponse.json({ promotions: await loadPromotions(storeId) });
-}
+export const GET = withOperatorErrors(
+  async (
+    _request: NextRequest,
+    { params }: { params: Promise<{ storeId: string }> },
+  ) => {
+    const { storeId } = await params;
+    return NextResponse.json({ promotions: await loadPromotions(storeId) });
+  },
+);
 
 /** Schedule one. Emits a price-update activity event. */
 export const POST = withOperatorErrors(
