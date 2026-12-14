@@ -289,6 +289,21 @@ describe("CalendarGrid accessibility", () => {
     ).toBeInTheDocument();
   });
 
+  it.each(["{Enter}", " "])("days open the create form from the keyboard (%j)", async (key) => {
+    const onDayClick = vi.fn();
+    render(<CalendarGrid {...defaultProps} onDayClick={onDayClick} />);
+
+    const day = screen.getByRole("button", {
+      name: "Create event on Friday, July 10",
+    });
+    day.focus();
+    expect(day).toHaveFocus();
+    await userEvent.keyboard(key);
+
+    expect(onDayClick).toHaveBeenCalledTimes(1);
+    expect(onDayClick.mock.calls[0][0].getDate()).toBe(10);
+  });
+
   it("has no axe violations", async () => {
     const { container } = render(<CalendarGrid {...defaultProps} />);
     const results = await axe(container);
