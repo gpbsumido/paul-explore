@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.9
+
+- Ripping a Card Lab pack during an ESPN outage says the slate couldn't be rebuilt (503) for every slate kind, instead of "No cards to rip from this slate". The nightly, NFL week and NFL season loaders report an outage with an error flag rather than throwing, and only the NBA season branch looked at it. A slate that was read and really has no cards still gets the 409.
+
 ## 2026-12-26 - version 9.5.8
 
 - Changing a flag when the session is still there but Auth0 can't hand over a token answers `401 Sign in to change this flag` instead of a bare 500. That happens with an expired refresh token or an Auth0 error. It's the same status the other signed-in routes give when the token lookup fails, and it's logged as a warning. The flag console doesn't ask them to sign in yet; that's issue #800.
