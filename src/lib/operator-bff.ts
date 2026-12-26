@@ -504,7 +504,8 @@ export function loadRestockSessions(
   return readWithFallback(
     "loadRestockSessions",
     () => api.fetchRestockSessions(storeId),
-    () => seed.listRestockSessions(storeId),
+    () =>
+      seedForStore(storeId, () => seed.listRestockSessions(storeId), "restock sessions"),
   );
 }
 
@@ -564,7 +565,7 @@ export function loadPromotions(storeId: string): Promise<Promotion[]> {
   return readWithFallback(
     "loadPromotions",
     () => api.fetchPromotions(storeId),
-    () => seed.listPromotions(storeId),
+    () => seedForStore(storeId, () => seed.listPromotions(storeId), "promotions"),
   );
 }
 
