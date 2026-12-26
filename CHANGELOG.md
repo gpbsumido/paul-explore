@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.9
+
+- Ripping a Card Lab pack during an ESPN outage says the slate couldn't be rebuilt (503) for every slate kind, instead of "No cards to rip from this slate". The nightly, NFL week and NFL season loaders report an outage with an error flag rather than throwing, and only the NBA season branch looked at it. A slate that was read and really has no cards still gets the 409.
+
+## 2026-12-26 - version 9.5.8
+
+- Changing a flag when the session is still there but Auth0 can't hand over a token answers `401 Sign in to change this flag` instead of a bare 500. That happens with an expired refresh token or an Auth0 error. It's the same status the other signed-in routes give when the token lookup fails, and it's logged as a warning. The flag console doesn't ask them to sign in yet; that's issue #800.
+
+## 2026-12-26 - version 9.5.7
+
+- The vitals alert no longer closes its GitHub issue on a run that couldn't read by-page or by-version. A failed read became an empty list, which looks the same as a clean one, so an issue opened for a single Poor page was closed as "All vitals are back within thresholds" whenever that section was down, with the page possibly still Poor. A run like that can still open or update the issue from what it did read, but it answers `{ dispatched: false, incomplete: true }` and leaves closing to a run that reads everything.
+- The vitals write-up has a dated update on it.
+
+## 2026-12-26 - version 9.5.6
+
+- A real store's Promotions panel and restock history say they couldn't load when portfolio_api is down, instead of showing an empty list. Both fell back to the seed, which only knows the stores it made up, so a real store got `[]` and read as having no promotions. They go through `seedForStore` like the other per-store reads now: a seeded store still gets its seed data, and a real one gets a 503 that both panels already show.
+- The operator write-up has a dated update on it, and its overview no longer says every read falls back to the seed.
+
+## 2026-12-26 - version 9.5.5
+
+- Five operator GET routes (a store, its promotions, its restock sessions, one restock session and a promotion's performance) answer a bad id with `400 Invalid identifier` instead of a bare 500 with an empty body. They were the last ones not wrapped in `withOperatorErrors`, so the other operator errors get their usual status and message on them too.
+
+## 2026-12-26 - version 9.5.4
+
+- A signed-out visit to a protected page keeps its query string through the login. The proxy set `returnTo` to the path alone, so a check-in display link, `/check-in/display?site=abc`, came back from Auth0 as `/check-in/display` with no site to show, and the Google Calendar callback on `/settings` lost its code when the session had lapsed. `returnTo` is still a same-origin relative path, and the SDK still refuses anything else.
+- The login-redirect write-up has a section on this, the fourth bug at the same choke point.
+
+## 2026-12-26 - version 9.5.3
+
+- Removing an ESPN league from a ZeroProof league no longer reports success when the backend refused it. The league route answered 204 whatever came back, so a 403 for someone who isn't the commissioner, a 404 or a 500 all looked like it worked, and the league just stayed in the list. It now passes the backend's status through with "Failed to remove ESPN league", the same as the admin route, and the league page shows the error.
+
 ## 2026-11-26 - version 9.5.2
 
 - The field ops console fits the window on wide screens. Each new alert used to make the page taller, so after a few minutes the newest ones were below the fold and reading them scrolled the map out of view. The alert queue now scrolls in its own column, can be focused to scroll from the keyboard, and keeps its heading pinned. The map stretches to fill the height that's left, and the camera tile drops from a full 16:9 frame to 224px. With 30 alerts sent in, a 900px window went from a 2761px page to 900px. A Playwright test fakes the socket and fails if the page is taller than the window, since jsdom can't measure layout. Below 1024px wide it stays one scrolling column, with the queue capped at 384px.

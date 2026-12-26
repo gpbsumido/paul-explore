@@ -567,6 +567,11 @@ const selectedVersion = urlVersion ?? versions[0];`}
       <UpdateTimeline
         entries={[
           {
+            id: "update-2026-12-26-partial-read",
+            date: "Dec 26, 2026",
+            title: "A night it couldn't see closed the issue",
+          },
+          {
             id: "update-2026-09-15-bundle-fcp",
             date: "Sep 15, 2026",
             title: "Chasing FCP by shipping less JavaScript, not by measuring more",
@@ -1172,13 +1177,39 @@ const BarChart = dynamic(
         </p>
       </Update>
 
+      <Update
+        id="update-2026-12-26-partial-read"
+        date="December 26, 2026"
+        title="A night it couldn't see closed the issue"
+      >
+        <p>
+          The alert could close an open issue as &ldquo;All vitals are back
+          within thresholds&rdquo; on a run that hadn&apos;t looked. By-page
+          and by-version are read as secondary, and a failed read became an
+          empty list. When the site-wide summary was clean, an empty list looked
+          the same as a clean one, so an issue opened for a single Poor page was
+          closed whenever <code className={code}>/by-page</code> happened to be
+          down, with the page possibly still Poor.
+        </p>
+        <p className="text-muted">
+          A failed section stays a failure now instead of becoming an empty
+          list. The run can still open or update the issue from what it did
+          read, so a site-wide breach still gets through on a bad night. It only
+          closes an issue after reading every section, and otherwise answers{" "}
+          <code className={code}>
+            &#123; dispatched: false, incomplete: true &#125;
+          </code>{" "}
+          and leaves it for the next run.
+        </p>
+      </Update>
+
       <WhatsNext
         nowShipped={[
           "Heavy, below-the-fold JavaScript is code-split out of the initial bundle on the pages that carried the most — the design-system chart gallery, the ZeroProof bankroll chart, and the NBA stats compare panel — so First Contentful Paint isn't waiting on chart code it can't yet show.",
           "Real user measurements rather than lab numbers, aggregated to P75 by metric and by page, which is the only version of this worth having.",
           "Public, with no login — the data is not sensitive and gating it meant nobody looked.",
           "One source of truth for the selected version, so the first paint shows what the control says it shows.",
-          "It alerts. A daily cron opens a GitHub issue when a vital goes bad, updates it while it stays bad, and closes it on recovery — so a regression reaches me instead of waiting to be found.",
+          "It alerts. A daily cron opens a GitHub issue when a vital goes bad, updates it while it stays bad, and closes it on recovery, only once a run has read every section — so a regression reaches me instead of waiting to be found.",
           "The alert watches three lenses, not just the average: a site-wide metric in the Poor band, a single page in the Poor band, and a metric that dropped a rating band across the last release.",
         ]}
         couldImprove={[
