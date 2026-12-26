@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.7
+
+- The vitals alert no longer closes its GitHub issue on a run that couldn't read by-page or by-version. A failed read became an empty list, which looks the same as a clean one, so an issue opened for a single Poor page was closed as "All vitals are back within thresholds" whenever that section was down, with the page possibly still Poor. A run like that can still open or update the issue from what it did read, but it answers `{ dispatched: false, incomplete: true }` and leaves closing to a run that reads everything.
+- The vitals write-up has a dated update on it.
+
 ## 2026-12-26 - version 9.5.6
 
 - A real store's Promotions panel and restock history say they couldn't load when portfolio_api is down, instead of showing an empty list. Both fell back to the seed, which only knows the stores it made up, so a real store got `[]` and read as having no promotions. They go through `seedForStore` like the other per-store reads now: a seeded store still gets its seed data, and a real one gets a 503 that both panels already show.
