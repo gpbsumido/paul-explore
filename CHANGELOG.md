@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.18
+
+- Plumbing, no visible change: seven components each had their own "has the page hydrated yet?" check, under four names, and one of them returned the opposite boolean. They all use one `useHydrated` hook now.
+
 ## 2026-12-26 - version 9.5.17
 
 - A store's Tax tab groups sales into months that start at midnight in your time zone, and says so under Remittance history. It cut the UTC timestamp, so a 9pm June 30 sale in Toronto counted in July. Sales are still stored in UTC. The store page's Sales, Alerts and Promotions tabs still use the store's zone.
