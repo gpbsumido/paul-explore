@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.14
+
+- The agent demo on /learn/ai-agent-patterns follows new content down its timeline while you're within 100px of the bottom, and stays put once you scroll up. Nothing scrolled it before, so streamed text, tool cards and the approval gate landed below the fold, and the Scroll to bottom button never appeared because content growing fires no scroll event.
+- The ai-agent-patterns write-up has a dated update on it, since its auto-scroll section described behaviour the demo didn't have.
+
 ## 2026-12-26 - version 9.5.13
 
 - The "Searching cards…" spinner in the event modal's card search shows while a search is out. The query had `placeholderData: []`, which makes TanStack Query report success for the whole fetch, so `isLoading` never turned true and a search with no results looked the same as one still running. A term that's already cached doesn't flash the spinner.
