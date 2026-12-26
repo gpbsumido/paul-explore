@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.4
+
+- A signed-out visit to a protected page keeps its query string through the login. The proxy set `returnTo` to the path alone, so a check-in display link, `/check-in/display?site=abc`, came back from Auth0 as `/check-in/display` with no site to show, and the Google Calendar callback on `/settings` lost its code when the session had lapsed. `returnTo` is still a same-origin relative path, and the SDK still refuses anything else.
+- The login-redirect write-up has a section on this, the fourth bug at the same choke point.
+
+## 2026-12-26 - version 9.5.3
+
+- Removing an ESPN league from a ZeroProof league no longer reports success when the backend refused it. The league route answered 204 whatever came back, so a 403 for someone who isn't the commissioner, a 404 or a 500 all looked like it worked, and the league just stayed in the list. It now passes the backend's status through with "Failed to remove ESPN league", the same as the admin route, and the league page shows the error.
+
 ## 2026-11-26 - version 9.5.2
 
 - The field ops console fits the window on wide screens. Each new alert used to make the page taller, so after a few minutes the newest ones were below the fold and reading them scrolled the map out of view. The alert queue now scrolls in its own column, can be focused to scroll from the keyboard, and keeps its heading pinned. The map stretches to fill the height that's left, and the camera tile drops from a full 16:9 frame to 224px. With 30 alerts sent in, a 900px window went from a 2761px page to 900px. A Playwright test fakes the socket and fails if the page is taller than the window, since jsdom can't measure layout. Below 1024px wide it stays one scrolling column, with the queue capped at 384px.

@@ -199,7 +199,9 @@ export async function proxy(request: NextRequest) {
         return sessionTimeoutRedirect(request);
       }
       const loginUrl = new URL("/auth/login", request.url);
-      loginUrl.searchParams.set("returnTo", pathname);
+      // Keep the query: /check-in/display?site=… and the Google Calendar
+      // callback on /settings are useless without theirs.
+      loginUrl.searchParams.set("returnTo", `${pathname}${request.nextUrl.search}`);
       return NextResponse.redirect(loginUrl);
     }
     return rollSession(request);
