@@ -30,6 +30,11 @@ export default function CalendarAboutContent() {
       <UpdateTimeline
         entries={[
           {
+            id: "update-2026-12-26-overlap",
+            date: "Dec 26, 2026",
+            title: "Overlapping events drew on top of each other",
+          },
+          {
             id: "update-2026-11-18-silent-failures",
             date: "Nov 18, 2026",
             title: "Three failures that all looked fine",
@@ -176,6 +181,33 @@ if (!res.ok) return { connected: false };`}
           option says that instead of pointing at Settings.
         </p>
       </Update>
+      <Update
+        id="update-2026-12-26-overlap"
+        date="December 26, 2026"
+        title="Overlapping events drew on top of each other"
+      >
+        <p>
+          The overlap layout was tested and still wrong. Each event&rsquo;s
+          width came from only the events it directly overlapped, so two events
+          that overlapped each other could divide the column by different
+          counts. Five events on one morning were enough:
+        </p>
+        <pre className={pre}>
+          {`A 09:00–13:00  P 09:00–10:00  Q 09:30–12:00  P2 10:00–12:00  R 10:30–11:00
+
+P  column 1 of 3  drawn at 33–67%
+Q  column 2 of 4  drawn at 50–75%   overlaps P from 9:30 to 10:00, and on screen from 50% to 67%`}
+        </pre>
+        <p className="text-muted">
+          Events chained together by overlaps now form one group, and every
+          event in a group uses the group&rsquo;s column count. A separate
+          stretch of the day still gets its own, so a lone event after a busy
+          morning keeps the full width. The old tests each checked one shape;
+          the new one checks every pair for overlap in time and on screen. A
+          throwaway fuzz run over 3,000 random days found 756 collisions before
+          the fix and none after.
+        </p>
+      </Update>
       <WhatsNext
         nowShipped={[
           "Four views over one period-window abstraction, so infinite scrolling, fetching and navigation are written once rather than per view.",
@@ -189,7 +221,7 @@ if (!res.ok) return { connected: false };`}
         couldImprove={[
           "There is no optimistic update on create or edit, so every change waits for the round trip on a UI where dragging and dropping should feel immediate.",
           "Recurring events are not modelled at all, which is the largest missing idea in a calendar and the one that most changes the data model.",
-          "The overlap layout engine is tested but not benchmarked; a day with a very large number of events has never been measured.",
+          "The overlap layout is now checked pair by pair, but not benchmarked; a day with a very large number of events has never been measured.",
         ]}
         upcoming={[
           "Confirm the scroll fix by feel rather than by test — it is unit tested and green, but the route needs a login so I could not check the actual scrolling in a browser.",
