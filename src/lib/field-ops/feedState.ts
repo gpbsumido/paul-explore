@@ -30,9 +30,12 @@ export function applyUpdate(
 
   const knownAlertIds = new Set(state.alerts.map((alert) => alert.id));
   const newAlerts = update.alerts.filter((alert) => !knownAlertIds.has(alert.id));
+  // Trim the least pressing, not the oldest. Cutting by age let twenty newer
+  // info alerts push out a critical one nobody had acknowledged yet.
   const alerts = [...state.alerts, ...newAlerts]
-    .sort((first, second) => second.raisedAtMs - first.raisedAtMs)
-    .slice(0, ALERTS_KEPT);
+    .sort(byAttention(state.acknowledgedAlertIds))
+    .slice(0, ALERTS_KEPT)
+    .sort((first, second) => second.raisedAtMs - first.raisedAtMs);
 
   return { ...state, tracksById, alerts };
 }
@@ -49,13 +52,16 @@ export function isTrackStale(track: FieldOpsTrack, nowMs: number): boolean {
 
 const SEVERITY_RANK = { critical: 0, warning: 1, info: 2 } as const;
 
+/** Compares alerts unacknowledged first, then by severity, then newest first. */
+function byAttention(acknowledgedAlertIds: readonly string[]) {
+  const acknowledged = new Set(acknowledgedAlertIds);
+  return (first: FieldOpsAlert, second: FieldOpsAlert) =>
+    Number(acknowledged.has(first.id)) - Number(acknowledged.has(second.id)) ||
+    SEVERITY_RANK[first.severity] - SEVERITY_RANK[second.severity] ||
+    second.raisedAtMs - first.raisedAtMs;
+}
+
 /** Unacknowledged first, then by severity, then newest first. */
 export function alertsNeedingAttentionFirst(state: FeedState): FieldOpsAlert[] {
-  const isAcknowledged = (alert: FieldOpsAlert) => state.acknowledgedAlertIds.includes(alert.id);
-  return [...state.alerts].sort(
-    (first, second) =>
-      Number(isAcknowledged(first)) - Number(isAcknowledged(second)) ||
-      SEVERITY_RANK[first.severity] - SEVERITY_RANK[second.severity] ||
-      second.raisedAtMs - first.raisedAtMs,
-  );
+  return [...state.alerts].sort(byAttention(state.acknowledgedAlertIds));
 }

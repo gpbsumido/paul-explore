@@ -63,6 +63,7 @@ import {
   loadSearchIndex,
   loadPromotions,
   loadRestockSession,
+  loadRestockSessions,
   loadStores,
   openRestockSession,
   saveRestockLine,
@@ -325,6 +326,8 @@ describe("a store the seed never invented, with the API down", () => {
     ["alerts", () => loadAlerts("a-real-uuid")],
     ["sales", () => loadSales("a-real-uuid")],
     ["the planogram", () => loadPlanogram("a-real-uuid")],
+    ["promotions", () => loadPromotions("a-real-uuid")],
+    ["restock sessions", () => loadRestockSessions("a-real-uuid")],
   ])("refuses to answer %s with an empty list", async (_what, read) => {
     await expect(read()).rejects.toMatchObject({ name: "OperatorUnavailableError" });
   });

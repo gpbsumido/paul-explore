@@ -17,6 +17,12 @@ export const DELETE = withBackend<RouteCtx>(
       { method: "DELETE", headers: buildHeaders(token, null) },
     );
     if (!result.ok) return upstreamErrorResponse(result);
+    if (!result.response.ok) {
+      return NextResponse.json(
+        { error: "Failed to remove ESPN league" },
+        { status: result.response.status },
+      );
+    }
     return new NextResponse(null, { status: 204 });
   },
 );
