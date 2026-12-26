@@ -22,16 +22,18 @@ async function loadPool(
   date: string | undefined,
   week: number | undefined,
 ): Promise<GeneratedCard[]> {
-  if (sport === "nfl") {
-    if (mode === "season") return (await loadNflSeason({ season })).cards;
-    return (await loadNflWeek({ season, week })).cards;
-  }
-  if (sport === "nba" && mode === "season") {
-    const { cards, error } = await loadNbaSeasonCards(season);
-    if (error) throw new Error(`NBA ${season} season cards unavailable`);
-    return cards;
-  }
-  return (await loadNightlySlate({ sport, season, date })).cards;
+  const { cards, error } =
+    sport === "nfl"
+      ? mode === "season"
+        ? await loadNflSeason({ season })
+        : await loadNflWeek({ season, week })
+      : sport === "nba" && mode === "season"
+        ? await loadNbaSeasonCards(season)
+        : await loadNightlySlate({ sport, season, date });
+  // None of the loaders throw on an outage; they flag it. Without this check
+  // an ESPN outage came back as an empty slate and a 409 "No cards to rip".
+  if (error) throw new Error(`${sport} ${mode ?? "nightly"} ${season} slate unavailable`);
+  return cards;
 }
 
 // POST /api/card-lab/packs/open — draw a weighted pack from the current slate,

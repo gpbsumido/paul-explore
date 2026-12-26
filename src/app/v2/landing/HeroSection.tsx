@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useHydrated } from "@/hooks/useHydrated";
 import { m } from "framer-motion";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import {
@@ -16,11 +16,7 @@ const LINES = ["Hey, I'm Paul.", "I build things", "people use."];
 export default function HeroSection() {
   // SSR renders text visible (initial={false} server-side preserves LCP).
   // Animation only runs after hydration on the client.
-  const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  const mounted = useHydrated();
   const skip = usePrefersReducedMotion();
   const transition = skip ? instantTransition : spring.wordReveal;
 

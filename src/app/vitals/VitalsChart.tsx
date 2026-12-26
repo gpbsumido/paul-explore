@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useHydrated } from "@/hooks/useHydrated";
 import {
   LineChart,
   Line,
@@ -109,10 +109,6 @@ function MetricTrendChart({ metric, byVersion }: MetricChartProps) {
   );
 }
 
-// useSyncExternalStore returns false on the server and true on the client,
-// which lets us skip the chart render during SSR without the lint warning
-// that comes from calling setState inside an effect.
-const emptySubscribe = () => () => {};
 
 // Placeholder shown on the server (and briefly during hydration) while the
 // chart measures. Matches MetricTrendChart's card structure exactly -- same grid,
@@ -150,11 +146,7 @@ export default function VitalsChart({
 }: {
   byVersion: VersionMetrics[];
 }) {
-  const isClient = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  );
+  const isClient = useHydrated();
 
   if (byVersion.length < 2) return null;
 

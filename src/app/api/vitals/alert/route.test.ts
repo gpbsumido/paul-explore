@@ -267,6 +267,33 @@ describe("GET /api/vitals/alert", () => {
     ]);
   });
 
+  it.each([
+    ["by-page", "/by-page"],
+    ["by-version", "/by-version"],
+  ])(
+    "leaves an open issue alone when %s can't be read, since what it was opened for can't be checked",
+    async (label, path) => {
+      vi.mocked(fetchUpstream).mockImplementation(async (url: string) => {
+        if (url.includes(path)) return unreachable;
+        if (url.includes("/by-page")) return ok({ byPage: [] });
+        if (url.includes("/by-version")) return ok({ byVersion: [] });
+        return ok({ summary: {} });
+      });
+      vi.mocked(findOpenIssue).mockResolvedValue({ number: 7 });
+      const { GET } = await import("./route");
+
+      const res = await GET(alertRequest(`Bearer ${SECRET}`));
+      const body = await res.json();
+
+      expect(body).toMatchObject({ dispatched: false, incomplete: true });
+      expect(closeIssue).not.toHaveBeenCalled();
+      expect(updateIssue).not.toHaveBeenCalled();
+      expect(forgiveUnexpectedOutput()).toEqual([
+        `[vitals alert] ${label} unavailable; skipping that section`,
+      ]);
+    },
+  );
+
   it("returns 502 when the summary comes back with an error status", async () => {
     vi.mocked(fetchUpstream).mockImplementation(async (url: string) =>
       url.includes("/summary")

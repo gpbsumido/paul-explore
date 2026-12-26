@@ -11,6 +11,7 @@
 
 import type { Sale, ProvinceCode } from "@/types/operator";
 import { toCents } from "@/lib/operator-utils";
+import { zonedParts } from "@/lib/operator-timezone";
 
 export type ProvinceTaxRate = {
   name: string;
@@ -86,24 +87,27 @@ export function computeTax(
   };
 }
 
-/** The YYYY-MM period a timestamp falls in, in UTC. */
-function periodOf(timestamp: string): string {
-  return timestamp.slice(0, 7);
+/** The YYYY-MM period a timestamp falls in, measured in `timeZone`. */
+function periodOf(timestamp: string, timeZone: string): string {
+  const { year, month } = zonedParts(new Date(timestamp), timeZone);
+  return `${year}-${String(month).padStart(2, "0")}`;
 }
 
 /**
  * Rolls sales up into per-month remittance rows, newest period first. Each row
  * sums the period's sale totals into a subtotal and computes the tax owed on it
- * for the given province.
+ * for the given province. Timestamps are stored in UTC; `timeZone` says whose
+ * calendar months they are grouped into, so a sale at 9pm on June 30 in Toronto
+ * counts toward June there even though it is already July 1 in UTC.
  */
 export function buildTaxHistory(
   sales: readonly Sale[],
   code: ProvinceCode,
-  _now: Date = new Date(),
+  timeZone: string = "UTC",
 ): readonly TaxHistoryRow[] {
   const subtotalByPeriod = new Map<string, number>();
   for (const sale of sales) {
-    const period = periodOf(sale.timestamp);
+    const period = periodOf(sale.timestamp, timeZone);
     subtotalByPeriod.set(
       period,
       (subtotalByPeriod.get(period) ?? 0) + sale.total,
