@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.5
+
+- Five operator GET routes (a store, its promotions, its restock sessions, one restock session and a promotion's performance) answer a bad id with `400 Invalid identifier` instead of a bare 500 with an empty body. They were the last ones not wrapped in `withOperatorErrors`, so the other operator errors get their usual status and message on them too.
+
 ## 2026-12-26 - version 9.5.4
 
 - A signed-out visit to a protected page keeps its query string through the login. The proxy set `returnTo` to the path alone, so a check-in display link, `/check-in/display?site=abc`, came back from Auth0 as `/check-in/display` with no site to show, and the Google Calendar callback on `/settings` lost its code when the session had lapsed. `returnTo` is still a same-origin relative path, and the SDK still refuses anything else.
