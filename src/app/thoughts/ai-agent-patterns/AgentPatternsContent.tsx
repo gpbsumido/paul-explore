@@ -785,12 +785,42 @@ Either include it or remove the dependency array  react-hooks/exhaustive-deps`}
         </p>
       </Update>
 
+      <Update
+        id="update-2026-12-26-cancel-stream"
+        date="December 26, 2026"
+        title="Stop didn't stop the stream"
+      >
+        <p>
+          The chat above says to cancel with an AbortController, and the demo
+          had one, but aborting it never reached the stream. Stop, Reset and
+          Deny only changed the state, so the mock script&apos;s timers kept
+          firing into a buffer nobody read, and a run denied or stopped at the
+          approval pause waited forever. Leaving the page mid-run left all of
+          that running behind it.
+        </p>
+        <pre className="mt-3 overflow-x-auto rounded-lg bg-surface p-3 text-[13px] font-mono text-foreground">
+          {`controller.signal.addEventListener(
+  "abort",
+  () => void reader.cancel().catch(() => {}),
+  { once: true },
+);`}
+        </pre>
+        <p className="text-muted">
+          With that, every <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">abort()</code> the
+          hook already made reaches the reader. Deny aborts the run too, and an
+          unmount aborts anything still going. The mock stream already had a{" "}
+          <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">cancel()</code> that unblocks its
+          pause; nothing had called it. Nothing changes on screen.
+        </p>
+      </Update>
+
       <WhatsNext
         nowShipped={[
           "Server-sent events rather than WebSockets, because the traffic is one-directional and a full duplex channel would be machinery with nothing to carry.",
           "fetch with a ReadableStream instead of EventSource, which is what makes POST bodies and headers possible.",
           "State machines over booleans, so impossible combinations cannot be represented rather than merely avoided.",
           "The run lifecycle is an XState machine rather than a hand-guarded reducer, with the same hook API and the same spec.",
+          "Stopping, resetting, denying or leaving the page cancels the stream itself, not just the state.",
         ]}
         couldImprove={[
           "The stream read loop still lives in the hook. Moving it into an invoked XState actor would put the whole run in one place, at the price of a much bigger diff than this change was worth.",
