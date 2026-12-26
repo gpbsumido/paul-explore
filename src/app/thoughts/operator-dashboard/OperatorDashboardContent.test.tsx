@@ -716,4 +716,11 @@ describe("operator-dashboard write-up registration", () => {
     const links = screen.getAllByRole("link", { name: /two lists that still read an outage as empty/i });
     expect(links.some((a) => a.getAttribute("href") === "#update-2026-12-26-outage-empty")).toBe(true);
   });
+
+  it("has a timeline entry linking to the tax-months update", () => {
+    render(<OperatorDashboardContent />);
+    expect(document.getElementById("update-2026-12-26-tax-months")).not.toBeNull();
+    const links = screen.getAllByRole("link", { name: /the tax tab moved to your own time zone/i });
+    expect(links.some((a) => a.getAttribute("href") === "#update-2026-12-26-tax-months")).toBe(true);
+  });
 });

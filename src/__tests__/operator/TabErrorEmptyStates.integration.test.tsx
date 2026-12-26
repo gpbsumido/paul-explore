@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { http, HttpResponse } from "msw";
@@ -335,6 +335,42 @@ describe("sales and tax tabs render computed content", () => {
       within(owedSection).getByText(/Provincial \(PST\)/).nextElementSibling
         ?.textContent,
     ).toBe("$7.00");
+  });
+
+  it("TaxTab cuts months at midnight in the viewer's zone and says so", async () => {
+    const real = Intl.DateTimeFormat.prototype.resolvedOptions;
+    const spy = vi
+      .spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")
+      .mockImplementation(function (this: Intl.DateTimeFormat) {
+        return { ...real.call(this), timeZone: "America/Toronto" };
+      });
+    server.use(
+      http.get("/api/operator/stores/:id", () =>
+        HttpResponse.json({ store: buildStore({ id: STORE_ID, province: "ON" }) }),
+      ),
+      http.get("/api/operator/stores/:id/sales", () =>
+        HttpResponse.json({
+          sales: [
+            // 9pm on June 30 in Toronto, already July 1 in UTC
+            buildSale({ total: 100, timestamp: "2026-07-01T01:00:00Z" }),
+          ],
+        }),
+      ),
+    );
+
+    try {
+      render(<TaxTab storeId={STORE_ID} />, { wrapper: makeWrapper() });
+
+      const latestSection = (await screen.findByText("Latest period")).closest(
+        "section",
+      ) as HTMLElement;
+      expect(within(latestSection).getByText("2026-06")).toBeInTheDocument();
+      expect(screen.getByTestId("tax-zone")).toHaveTextContent(
+        "Months start at midnight Toronto time, your local time.",
+      );
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("TaxTab says there is nothing to remit when there are no sales", async () => {

@@ -8,6 +8,38 @@ export function OperatorUpdatesEarly() {
   return (
     <>
       <section
+        id="update-2026-12-26-tax-months"
+        className="scroll-mt-24 rounded-xl border border-primary-400/40 bg-primary-500/5 p-5"
+      >
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">
+          Update &mdash; December 26, 2026
+        </p>
+        <h2 className="mt-1 mb-3 text-lg font-bold">
+          The Tax tab moved to your own time zone
+        </h2>
+        <p className="text-muted">
+          In August I put the charts on the store&apos;s time zone and wrote
+          that the store&apos;s day belongs to the store. The Tax tab never got
+          there. It grouped sales into months by cutting the UTC timestamp, so
+          a 9pm June 30 sale in Toronto counted in July, and nothing on the tab
+          said which zone it used.
+        </p>
+        <p className="mt-3 text-muted">
+          I decided to keep storing everything in UTC and draw the boundaries
+          someone reads on their own clock, with a line saying so, which is
+          what the budget does too. So the Tax tab&apos;s months start at
+          midnight in the viewer&apos;s zone, not the store&apos;s, and under
+          Remittance history it reads &ldquo;Months start at midnight Toronto
+          time, your local time.&rdquo; The pinned test now checks that the
+          same three sales split differently in UTC and in Edmonton.
+        </p>
+        <p className="mt-3 text-muted">
+          That leaves one store page on two zones: Sales, Alerts and Promotions
+          still measure days in the store&apos;s. Either every tab follows the
+          viewer, or this one goes back to the store, which is one line.
+        </p>
+      </section>
+      <section
         id="update-2026-12-26-outage-empty"
         className="scroll-mt-24 rounded-xl border border-primary-400/40 bg-primary-500/5 p-5"
       >

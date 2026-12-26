@@ -16,6 +16,17 @@ export function OperatorTimelineOverview() {
               Dec 26, 2026
             </span>
             <a
+              href="#update-2026-12-26-tax-months"
+              className="text-primary-600 hover:underline dark:text-primary-400"
+            >
+              The Tax tab moved to your own time zone
+            </a>
+          </li>
+          <li className="flex items-baseline gap-3">
+            <span className="w-24 shrink-0 tabular-nums text-xs text-muted">
+              Dec 26, 2026
+            </span>
+            <a
               href="#update-2026-12-26-outage-empty"
               className="text-primary-600 hover:underline dark:text-primary-400"
             >
@@ -963,7 +974,9 @@ export function OperatorTimelineOverview() {
           </strong>{" "}
           A Vancouver store&apos;s day starts at midnight in Vancouver, in the
           charts and in the SQL. The fleet view cannot be everyone&apos;s local
-          day at once, so it picks one and names it on screen.
+          day at once, so it picks one and names it on screen. The Tax tab is
+          the exception: its months start at midnight in the viewer&apos;s own
+          zone, and it says so.
         </p>
         <p className="mt-3 text-muted">
           <strong>Restocking is a session, not a button.</strong> Walk the shelf
