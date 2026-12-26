@@ -63,4 +63,12 @@ describe("login-redirect write-up registration", () => {
       group?.items.some((t) => t.href === "/thoughts/login-redirect"),
     ).toBe(true);
   });
+
+  it("explains keeping the query string when a protected page sends you to log in", () => {
+    render(<LoginRedirectContent />);
+    expect(
+      screen.getByRole("heading", { name: /a fourth bug at the same choke point/i }),
+    ).toBeInTheDocument();
+    expect(document.body.textContent ?? "").toMatch(/check-in\/display\?site=abc/);
+  });
 });

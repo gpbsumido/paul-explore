@@ -752,6 +752,39 @@ Either include it or remove the dependency array  react-hooks/exhaustive-deps`}
         </pre>
       </Update>
 
+      <Update
+        id="update-2026-12-26-autoscroll"
+        date="December 26, 2026"
+        title="The auto-scroll this page describes wasn't wired up"
+      >
+        <p>
+          The auto-scroll answer above says to follow new content while the
+          reader is within 100px of the bottom. The demo never did.{" "}
+          <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">
+            useAutoScroll
+          </code>{" "}
+          listened for scroll events and offered a{" "}
+          <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">
+            scrollToBottom
+          </code>
+          , and the only caller was the Scroll to bottom button. Content growing
+          doesn&apos;t fire a scroll event, so once the 500px box filled, the
+          streamed text, tool cards and approval gate landed below the fold, and
+          the button didn&apos;t show either.
+        </p>
+        <p className="text-muted">
+          The hook takes a value that changes as the content grows, and the
+          page passes the agent&apos;s state, which is a new snapshot on every
+          event. When it changes and the reader is near the bottom, the hook
+          sets <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">scrollTop</code> to{" "}
+          <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">scrollHeight</code>. It
+          doesn&apos;t call <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">scrollTo</code>,
+          because jsdom doesn&apos;t implement it and the page&apos;s render
+          test would throw. Scroll up and it leaves you alone. I haven&apos;t
+          watched it in a real browser yet.
+        </p>
+      </Update>
+
       <WhatsNext
         nowShipped={[
           "Server-sent events rather than WebSockets, because the traffic is one-directional and a full duplex channel would be machinery with nothing to carry.",
