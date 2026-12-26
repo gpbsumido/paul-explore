@@ -158,9 +158,11 @@ export function singleDayTimedEventsForDay(
  * strategy Google Calendar uses.
  *
  * Algorithm: sort by start time, greedily place each event into the first
- * column whose last occupant has already ended. Then for each event, compute
- * how many concurrent columns exist in its overlap group (that's the width
- * denominator the caller uses for percentage-based positioning).
+ * column whose last occupant has already ended. Events chained together by
+ * overlaps form a group, and every event in a group shares the same column
+ * count (the group's widest column + 1). Sharing it is what keeps boxes apart:
+ * two overlapping events that divided the width by different counts could
+ * land on the same stretch of screen.
  *
  * Expects single-day events — call singleDayTimedEventsForDay first.
  */
@@ -180,33 +182,38 @@ export function layoutDayEvents(
 
   // colEnds[c] = end timestamp of the last event assigned to column c
   const colEnds: number[] = [];
+  // groupOf[i] = which run of chained overlaps event i belongs to
+  const groupOf: number[] = [];
+  const groupWidth: number[] = [];
+  let groupEnd = -Infinity;
   const eventCols = sorted.map((ev) => {
     const startMs = parseISO(ev.startDate).getTime();
     const endMs = parseISO(ev.endDate).getTime();
-    const col = colEnds.findIndex((colEnd) => colEnd <= startMs);
+
+    // Nothing still running: this event starts a new group, and the columns
+    // are all free again.
+    if (startMs >= groupEnd) {
+      groupWidth.push(0);
+      colEnds.length = 0;
+      groupEnd = endMs;
+    } else {
+      groupEnd = Math.max(groupEnd, endMs);
+    }
+    const group = groupWidth.length - 1;
+    groupOf.push(group);
+
+    let col = colEnds.findIndex((colEnd) => colEnd <= startMs);
     if (col === -1) {
       colEnds.push(endMs);
-      return colEnds.length - 1;
+      col = colEnds.length - 1;
+    } else {
+      colEnds[col] = endMs;
     }
-    colEnds[col] = endMs;
+    groupWidth[group] = Math.max(groupWidth[group], col + 1);
     return col;
   });
 
   return sorted.map((ev, i) => {
-    const startMs = parseISO(ev.startDate).getTime();
-    const endMs = parseISO(ev.endDate).getTime();
-
-    // Walk every other event that overlaps this one to find the widest column
-    // group — that's how many columns we need to divide the space into.
-    let maxCol = eventCols[i];
-    for (let j = 0; j < sorted.length; j++) {
-      const jStart = parseISO(sorted[j].startDate).getTime();
-      const jEnd = parseISO(sorted[j].endDate).getTime();
-      if (jStart < endMs && jEnd > startMs) {
-        maxCol = Math.max(maxCol, eventCols[j]);
-      }
-    }
-
     const start = parseISO(ev.startDate);
     const end = parseISO(ev.endDate);
     const startFrac = getHours(start) + getMinutes(start) / 60;
@@ -219,7 +226,7 @@ export function layoutDayEvents(
       topPx,
       heightPx,
       column: eventCols[i],
-      totalColumns: maxCol + 1,
+      totalColumns: groupWidth[groupOf[i]],
     };
   });
 }

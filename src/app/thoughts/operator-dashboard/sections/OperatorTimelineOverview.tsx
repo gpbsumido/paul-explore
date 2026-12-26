@@ -13,6 +13,17 @@ export function OperatorTimelineOverview() {
         <ol className="mt-3 space-y-2 text-sm">
           <li className="flex items-baseline gap-3">
             <span className="w-24 shrink-0 tabular-nums text-xs text-muted">
+              Dec 26, 2026
+            </span>
+            <a
+              href="#update-2026-12-26-outage-empty"
+              className="text-primary-600 hover:underline dark:text-primary-400"
+            >
+              Two lists that still read an outage as empty
+            </a>
+          </li>
+          <li className="flex items-baseline gap-3">
+            <span className="w-24 shrink-0 tabular-nums text-xs text-muted">
               Nov 18, 2026
             </span>
             <a
@@ -915,9 +926,12 @@ export function OperatorTimelineOverview() {
         <p className="text-muted">
           It is a real backend, not fixtures. Postgres behind an Express
           service, reached through a backend-for-frontend layer in this app so
-          the browser never talks to the API directly. Every read and every
-          write falls back to an in-memory seed if that service is unreachable,
-          so the demo behaves identically whether or not the backend is awake.
+          the browser never talks to the API directly. For the stores the
+          in-memory seed made up, every read falls back to it if that service is
+          unreachable, so the demo behaves the same whether or not the backend
+          is awake. For a real store a read says it couldn&apos;t load rather
+          than show the seed&apos;s empty list, and a write only falls back when
+          the API never answered.
           Aggregations that could get expensive (fleet sales, the alert trend,
           promotion performance, and now the planner benchmarks, product
           performance, shrink and finance rollups) are grouped in SQL rather

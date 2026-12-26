@@ -8,6 +8,34 @@ export function OperatorUpdatesEarly() {
   return (
     <>
       <section
+        id="update-2026-12-26-outage-empty"
+        className="scroll-mt-24 rounded-xl border border-primary-400/40 bg-primary-500/5 p-5"
+      >
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">
+          Update &mdash; December 26, 2026
+        </p>
+        <h2 className="mt-1 mb-3 text-lg font-bold">
+          Two lists that still read an outage as empty
+        </h2>
+        <p className="text-muted">
+          The November update below stopped refused writes from passing as
+          successes. Two reads had the same problem in another shape. With
+          portfolio_api down, a real store&apos;s Promotions panel and restock
+          history fell back to the seed, and the seed only knows the stores it
+          made up, so a real store got an empty list. That reads as &ldquo;this
+          store has no promotions&rdquo;, which is the mistake{" "}
+          <code className={code}>seedForStore</code> was added to stop for
+          inventory, alerts, sales and the planogram.
+        </p>
+        <p className="mt-3 text-muted">
+          Both go through <code className={code}>seedForStore</code> now. A
+          seeded store still gets its seed data, and a real store gets a 503
+          that both panels already knew how to show. The overview above said
+          every read falls back to the seed, which hadn&apos;t been true for a
+          while, so it says what happens now.
+        </p>
+      </section>
+      <section
         id="update-2026-11-18-writes-and-resume"
         className="scroll-mt-24 rounded-xl border border-primary-400/40 bg-primary-500/5 p-5"
       >

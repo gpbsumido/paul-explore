@@ -159,6 +159,25 @@ describe("POST /api/card-lab/packs/open ripping a pack", () => {
     expect(fetchUpstream).not.toHaveBeenCalled();
   });
 
+  // The ESPN loaders never throw on an outage: fetchEspnJson turns a failed call
+  // into null and the loader hands back { cards: [], error: true }. That has to
+  // read as "couldn't rebuild", not as a slate with nothing in it.
+  it.each([
+    ["an NBA nightly slate", { sport: "nba", mode: "nightly" }, () => vi.mocked(loadNightlySlate)],
+    ["an NFL week", { sport: "nfl", mode: "nightly", week: 3 }, () => vi.mocked(loadNflWeek)],
+    ["an NFL season", { sport: "nfl", mode: "season" }, () => vi.mocked(loadNflSeason)],
+  ] as const)(
+    "answers 503, not 409, when ESPN can't be read for %s",
+    async (_label, body, loader) => {
+      loader().mockResolvedValue({ ...emptySlate, error: true });
+
+      const res = await rip(body);
+
+      expect(res.status).toBe(503);
+      expect(fetchUpstream).not.toHaveBeenCalled();
+    },
+  );
+
   it("passes the backend's 402 for an empty wallet through, without the drawn cards", async () => {
     vi.mocked(fetchUpstream).mockResolvedValue({
       ok: true,
