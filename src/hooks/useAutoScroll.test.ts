@@ -229,4 +229,41 @@ describe("useAutoScroll", () => {
 
     expect(mock.el.addEventListener).toHaveBeenCalledTimes(1);
   });
+
+  it("follows new content to the bottom while the reader is at the bottom", () => {
+    const mock = createMockElement({ scrollTop: 600, scrollHeight: 1000, clientHeight: 400 });
+    const { result, rerender } = renderHook(
+      ({ content }) => useAutoScroll(undefined, content),
+      { initialProps: { content: 1 } },
+    );
+    act(() => {
+      result.current.containerRef(mock.el);
+    });
+
+    // More content arrives: the timeline grew and nobody scrolled.
+    (mock.el as unknown as { scrollHeight: number }).scrollHeight = 1400;
+    rerender({ content: 2 });
+
+    expect(mock.el.scrollTop).toBe(1400);
+  });
+
+  it("leaves the reader where they are once they have scrolled up", () => {
+    const mock = createMockElement({ scrollTop: 600, scrollHeight: 1000, clientHeight: 400 });
+    const { result, rerender } = renderHook(
+      ({ content }) => useAutoScroll(undefined, content),
+      { initialProps: { content: 1 } },
+    );
+    act(() => {
+      result.current.containerRef(mock.el);
+    });
+    act(() => {
+      mock.scrollTo(100);
+      mock.fireScroll();
+    });
+
+    (mock.el as unknown as { scrollHeight: number }).scrollHeight = 1400;
+    rerender({ content: 2 });
+
+    expect(mock.el.scrollTop).toBe(100);
+  });
 });

@@ -80,6 +80,145 @@ describe("useCalendarEvents — read", () => {
     expect(result.current.loading).toBe(false);
   });
 
+  it("keeps showing what it has while a wider window loads, rather than going back to the seed", async () => {
+    const seed = [makeEvent({ title: "SSR Seed" })];
+    const created = makeEvent({ title: "Added this session" });
+    let releaseSecond: () => void = () => {};
+    const secondAnswered = new Promise<void>((resolve) => {
+      releaseSecond = resolve;
+    });
+    let calls = 0;
+    server.use(
+      http.get("/api/calendar/events", async () => {
+        calls += 1;
+        if (calls > 1) await secondAnswered;
+        return HttpResponse.json({ events: [...seed, created] });
+      }),
+    );
+
+    const { result, rerender } = renderHook(
+      (range: typeof RANGE) => useCalendarEvents({ ...range, initialEvents: seed }),
+      { wrapper: makeWrapper(), initialProps: RANGE },
+    );
+    await waitFor(() => expect(result.current.events).toHaveLength(2));
+
+    // Scrolling on widens the window, which is a new query key.
+    rerender({ start: "2024-02-01", end: "2024-04-30" });
+
+    expect(result.current.events.map((ev) => ev.title)).toEqual(["SSR Seed", "Added this session"]);
+    expect(result.current.loading).toBe(false);
+    releaseSecond();
+    await waitFor(() => expect(calls).toBe(2));
+  });
+
+  it("doesn't blank the grid or flag a load when the window moves without a seed", async () => {
+    const events = [makeEvent({ title: "Fetched Event" })];
+    let releaseSecond: () => void = () => {};
+    const secondAnswered = new Promise<void>((resolve) => {
+      releaseSecond = resolve;
+    });
+    let calls = 0;
+    server.use(
+      http.get("/api/calendar/events", async () => {
+        calls += 1;
+        if (calls > 1) await secondAnswered;
+        return HttpResponse.json({ events });
+      }),
+    );
+
+    const { result, rerender } = renderHook(
+      (range: typeof RANGE) => useCalendarEvents(range),
+      { wrapper: makeWrapper(), initialProps: RANGE },
+    );
+    await waitFor(() => expect(result.current.events).toHaveLength(1));
+
+    rerender({ start: "2024-02-01", end: "2024-04-30" });
+
+    expect(result.current.events).toHaveLength(1);
+    expect(result.current.loading).toBe(false);
+    releaseSecond();
+    await waitFor(() => expect(calls).toBe(2));
+  });
+
+  it("doesn't show the last calendar's events while another calendar loads", async () => {
+    const work = makeEvent({ title: "Work standup", calendarId: "cal-work" });
+    const home = makeEvent({ title: "Dentist", calendarId: "cal-home" });
+    let releaseHome: () => void = () => {};
+    const homeAnswered = new Promise<void>((resolve) => {
+      releaseHome = resolve;
+    });
+    server.use(
+      http.get("/api/calendar/events", async ({ request }) => {
+        const calendarId = new URL(request.url).searchParams.get("calendarId");
+        if (calendarId === "cal-home") {
+          await homeAnswered;
+          return HttpResponse.json({ events: [home] });
+        }
+        return HttpResponse.json({ events: [work] });
+      }),
+    );
+
+    const { result, rerender } = renderHook(
+      (calendarId: string) => useCalendarEvents({ ...RANGE, calendarId }),
+      { wrapper: makeWrapper(), initialProps: "cal-work" },
+    );
+    await waitFor(() => expect(result.current.events).toHaveLength(1));
+
+    rerender("cal-home");
+
+    expect(result.current.events).toEqual([]);
+    expect(result.current.loading).toBe(true);
+    releaseHome();
+    await waitFor(() => expect(result.current.events.map((ev) => ev.title)).toEqual(["Dentist"]));
+  });
+
+  it("keeps the chosen calendar's events from the all-calendars view while that calendar loads", async () => {
+    const work = makeEvent({ title: "Work standup", calendarId: "cal-work" });
+    const home = makeEvent({ title: "Dentist", calendarId: "cal-home" });
+    let releaseOne: () => void = () => {};
+    const oneAnswered = new Promise<void>((resolve) => {
+      releaseOne = resolve;
+    });
+    server.use(
+      http.get("/api/calendar/events", async ({ request }) => {
+        if (new URL(request.url).searchParams.has("calendarId")) {
+          await oneAnswered;
+          return HttpResponse.json({ events: [home] });
+        }
+        return HttpResponse.json({ events: [work, home] });
+      }),
+    );
+
+    const { result, rerender } = renderHook(
+      (calendarId: string | null) => useCalendarEvents({ ...RANGE, calendarId }),
+      { wrapper: makeWrapper(), initialProps: null as string | null },
+    );
+    await waitFor(() => expect(result.current.events).toHaveLength(2));
+
+    rerender("cal-home");
+
+    expect(result.current.events.map((ev) => ev.title)).toEqual(["Dentist"]);
+    expect(result.current.loading).toBe(false);
+    releaseOne();
+  });
+
+  it("only seeds the chosen calendar's events from an all-calendars seed", () => {
+    const seed = [
+      makeEvent({ title: "Work standup", calendarId: "cal-work" }),
+      makeEvent({ title: "Dentist", calendarId: "cal-home" }),
+    ];
+    server.use(
+      http.get("/api/calendar/events", () => new Promise<never>(() => {})),
+    );
+
+    const { result } = renderHook(
+      () => useCalendarEvents({ ...RANGE, calendarId: "cal-home", initialEvents: seed }),
+      { wrapper: makeWrapper() },
+    );
+
+    expect(result.current.events.map((ev) => ev.title)).toEqual(["Dentist"]);
+  });
+
   it("asks for the window it was given, and for one calendar only when told to", async () => {
     const urls: URL[] = [];
     server.use(

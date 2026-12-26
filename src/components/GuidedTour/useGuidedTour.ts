@@ -1,23 +1,9 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
+import { useHydrated } from "@/hooks/useHydrated";
 import { usePersistentState } from "@/hooks/usePersistentState";
 
-const noSubscription = () => () => {};
-
-/**
- * False while the server renders and while the browser hydrates that HTML,
- * true on every render after. React hands useSyncExternalStore the server
- * snapshot during hydration, so both sides agree, then re-renders with the
- * client one straight away.
- */
-function useHydrated(): boolean {
-  return useSyncExternalStore(
-    noSubscription,
-    () => true,
-    () => false,
-  );
-}
 
 /**
  * Owns whether a guided tour is showing. It auto-opens once per visitor — the

@@ -48,7 +48,13 @@ export default function CardSearch({ onSelectCard }: Props) {
   });
 
   const results = (searchQuery.data ?? []).slice(0, DROPDOWN_LIMIT);
-  const loading = searchQuery.isLoading && debouncedQuery.trim().length > 0;
+  // placeholderData puts the query in "success" straight away, so isLoading is
+  // never true here. A fetch while the placeholder is showing is the search
+  // that hasn't answered yet.
+  const loading =
+    searchQuery.isFetching &&
+    searchQuery.isPlaceholderData &&
+    debouncedQuery.trim().length > 0;
   const showDropdown = open && !!debouncedQuery.trim() && results.length > 0;
 
   // Close dropdown when the user clicks outside this component

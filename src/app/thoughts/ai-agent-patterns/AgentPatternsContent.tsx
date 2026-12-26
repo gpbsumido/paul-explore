@@ -752,12 +752,75 @@ Either include it or remove the dependency array  react-hooks/exhaustive-deps`}
         </pre>
       </Update>
 
+      <Update
+        id="update-2026-12-26-autoscroll"
+        date="December 26, 2026"
+        title="The auto-scroll this page describes wasn't wired up"
+      >
+        <p>
+          The auto-scroll answer above says to follow new content while the
+          reader is within 100px of the bottom. The demo never did.{" "}
+          <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">
+            useAutoScroll
+          </code>{" "}
+          listened for scroll events and offered a{" "}
+          <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">
+            scrollToBottom
+          </code>
+          , and the only caller was the Scroll to bottom button. Content growing
+          doesn&apos;t fire a scroll event, so once the 500px box filled, the
+          streamed text, tool cards and approval gate landed below the fold, and
+          the button didn&apos;t show either.
+        </p>
+        <p className="text-muted">
+          The hook takes a value that changes as the content grows, and the
+          page passes the agent&apos;s state, which is a new snapshot on every
+          event. When it changes and the reader is near the bottom, the hook
+          sets <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">scrollTop</code> to{" "}
+          <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">scrollHeight</code>. It
+          doesn&apos;t call <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">scrollTo</code>,
+          because jsdom doesn&apos;t implement it and the page&apos;s render
+          test would throw. Scroll up and it leaves you alone. I haven&apos;t
+          watched it in a real browser yet.
+        </p>
+      </Update>
+
+      <Update
+        id="update-2026-12-26-cancel-stream"
+        date="December 26, 2026"
+        title="Stop didn't stop the stream"
+      >
+        <p>
+          The chat above says to cancel with an AbortController, and the demo
+          had one, but aborting it never reached the stream. Stop, Reset and
+          Deny only changed the state, so the mock script&apos;s timers kept
+          firing into a buffer nobody read, and a run denied or stopped at the
+          approval pause waited forever. Leaving the page mid-run left all of
+          that running behind it.
+        </p>
+        <pre className="mt-3 overflow-x-auto rounded-lg bg-surface p-3 text-[13px] font-mono text-foreground">
+          {`controller.signal.addEventListener(
+  "abort",
+  () => void reader.cancel().catch(() => {}),
+  { once: true },
+);`}
+        </pre>
+        <p className="text-muted">
+          With that, every <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">abort()</code> the
+          hook already made reaches the reader. Deny aborts the run too, and an
+          unmount aborts anything still going. The mock stream already had a{" "}
+          <code className="rounded bg-surface px-1 py-0.5 text-[13px] font-mono text-foreground">cancel()</code> that unblocks its
+          pause; nothing had called it. Nothing changes on screen.
+        </p>
+      </Update>
+
       <WhatsNext
         nowShipped={[
           "Server-sent events rather than WebSockets, because the traffic is one-directional and a full duplex channel would be machinery with nothing to carry.",
           "fetch with a ReadableStream instead of EventSource, which is what makes POST bodies and headers possible.",
           "State machines over booleans, so impossible combinations cannot be represented rather than merely avoided.",
           "The run lifecycle is an XState machine rather than a hand-guarded reducer, with the same hook API and the same spec.",
+          "Stopping, resetting, denying or leaving the page cancels the stream itself, not just the state.",
         ]}
         couldImprove={[
           "The stream read loop still lives in the hook. Moving it into an invoked XState actor would put the whole run in one place, at the price of a much bigger diff than this change was worth.",

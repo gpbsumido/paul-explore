@@ -1,24 +1,10 @@
 "use client";
 
-import { useRef, useSyncExternalStore } from "react";
+import { useRef } from "react";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useInView } from "framer-motion";
 import { useCountUp } from "@/hooks/useCountUp";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
-
-/**
- * True while rendering on the server and through hydration, false afterwards.
- *
- * This is what lets the markup carry the real figure while the count-up only
- * takes over on the client. Doing it with useState plus an effect would set
- * state during the first commit and cost an extra render of the whole subtree.
- */
-const noopSubscribe = () => () => {};
-const useIsServerRender = () =>
-  useSyncExternalStore(
-    noopSubscribe,
-    () => false,
-    () => true,
-  );
 
 /**
  * How the figure reads. A closed, serializable set rather than a format
@@ -64,7 +50,9 @@ export default function AnimatedNumber({
   const reducedMotion = usePrefersReducedMotion();
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true, amount: 0.5 });
-  const isServerRender = useIsServerRender();
+  // True on the server and through hydration, so the markup carries the real
+  // figure and the count-up only takes over on the client.
+  const isServerRender = !useHydrated();
   const counted = useCountUp(value, durationMs, inView);
 
   // Rounded before formatting: the count-up interpolates, and a float run
