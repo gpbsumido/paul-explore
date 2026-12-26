@@ -170,3 +170,31 @@ describe("personSplits", () => {
     ]);
   });
 });
+
+describe("currentCycle in the viewer's time zone", () => {
+  const TORONTO = "America/Toronto";
+
+  it("starts the cycle at local midnight, not UTC midnight", () => {
+    // 9pm on Aug 31 in Toronto is already Sep 1 in UTC.
+    const lastNightLocal = "2026-09-01T01:00:00.000Z";
+    const now = new Date("2026-09-10T16:00:00.000Z");
+    const expenses = [
+      expense({ id: "aug-31-local", occurredAt: lastNightLocal }),
+      expense({ id: "sep-1-local", occurredAt: "2026-09-01T04:00:00.000Z" }),
+    ];
+
+    const cycle = currentCycle(expenses, now, 1, TORONTO);
+
+    expect(cycle.start.toISOString()).toBe("2026-09-01T04:00:00.000Z");
+    expect(cycle.expenses.map((e) => e.id)).toEqual(["sep-1-local"]);
+  });
+
+  it("is still in last month's cycle on the evening before the start day", () => {
+    // 8pm on Sep 14 in Toronto is Sep 15 in UTC, but the 15th hasn't started there.
+    const now = new Date("2026-09-15T00:00:00.000Z");
+
+    const cycle = currentCycle([], now, 15, TORONTO);
+
+    expect(cycle.start.toISOString()).toBe("2026-08-15T04:00:00.000Z");
+  });
+});

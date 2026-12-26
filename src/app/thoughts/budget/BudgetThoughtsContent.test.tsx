@@ -17,4 +17,12 @@ describe("BudgetThoughtsContent", () => {
     const links = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
     expect(links).toContain("/budget");
   });
+
+  it("records moving the cycle to the viewer's own midnight as a dated update", () => {
+    render(<BudgetThoughtsContent />);
+    expect(
+      screen.getByRole("heading", { name: /the cycle moved to your own midnight/i }),
+    ).toBeInTheDocument();
+    expect(document.body.textContent ?? "").toMatch(/midnight Toronto time/);
+  });
 });
