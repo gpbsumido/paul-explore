@@ -291,8 +291,38 @@ export default function LoginRedirectContent() {
           about how much one branch is carrying.
         </p>
       </section>
+      <section>
+        <h2 className="mb-3 text-lg font-bold">
+          A fourth bug at the same choke point
+        </h2>
+        <p className="text-muted">
+          December 26, 2026. A signed-out visit to a protected page lost its
+          query string on the way through Auth0. The proxy sends you to log in
+          with <code className={code}>returnTo</code> set to the path alone, so
+          the check-in display link,{" "}
+          <code className={code}>/check-in/display?site=abc</code>, came back
+          as <code className={code}>/check-in/display</code> with no site to
+          show. The Google Calendar callback on{" "}
+          <code className={code}>/settings</code> lost its code the same way
+          when the session had lapsed.
+        </p>
+        <pre className="mt-3 overflow-x-auto rounded-lg bg-surface p-3 text-[13px] font-mono text-foreground">
+          {`- loginUrl.searchParams.set("returnTo", pathname);
++ loginUrl.searchParams.set("returnTo", \`\${pathname}\${request.nextUrl.search}\`);`}
+        </pre>
+        <p className="mt-3 text-muted">
+          It is still a same-origin relative path. I checked the SDK&rsquo;s
+          own code rather than our tests:{" "}
+          <code className={code}>startInteractiveLogin</code> keeps the path,
+          query and hash of a same-origin{" "}
+          <code className={code}>returnTo</code> and refuses anything else.
+          Like the other three, nothing caught this one. I found it by reading
+          the branch, and it has a test now.
+        </p>
+      </section>
       <WhatsNext
         nowShipped={[
+          "A protected page sends you to log in with its query string kept, so a link like the check-in display's comes back with its site.",
           "The fix made at the choke point rather than at each call site, which is why two separate bugs closed with one change.",
           "A deliberate logout no longer claims the session timed out — the marker that outlives the session cookie is cleared on the way out, so leaving and expiring stop looking identical.",
           "A callback that fails softly, because an auth redirect that throws leaves someone stranded with no way to describe what happened.",
@@ -300,7 +330,7 @@ export default function LoginRedirectContent() {
         couldImprove={[
           "The return path is not covered by an end-to-end test, so the regression it fixes would be caught by noticing.",
           "Deep links into authenticated routes still land on the destination rather than the thing that was being attempted, which is a subtler version of the same problem.",
-          "Three separate bugs have now been found in this one branch, and none of them were caught by a test — each was noticed by using the site.",
+          "Four separate bugs have now been found in this one branch, and none of them were caught by a test. The first three were noticed by using the site, and the fourth by reading the code.",
         ]}
         upcoming={[
           "An end-to-end test that signs in, signs out, and asserts the toast does not appear — the one class of bug here that keeps recurring is the one nothing watches.",

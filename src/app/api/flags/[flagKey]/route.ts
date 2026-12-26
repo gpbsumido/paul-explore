@@ -102,7 +102,16 @@ export async function PATCH(
     // attribute their change to the server in the audit log, and would make
     // the write depend on a credential the API may not accept when a perfectly
     // good user token was already in hand.
-    const { token } = await auth0.getAccessToken();
+    // A session can outlive its token: an expired refresh token or an Auth0
+    // hiccup makes this throw, and left alone that is a bare 500. Every other
+    // signed-in route answers 401 here, so the console can send them to log in.
+    let token: string;
+    try {
+      ({ token } = await auth0.getAccessToken());
+    } catch (err) {
+      console.warn(`[flags PATCH] could not get an access token: ${String(err)}`);
+      return NextResponse.json({ error: ERRORS[401] }, { status: 401 });
+    }
     outcome = await applyFlagPatch(flagKey, bodyResult.data, { bearer: token });
   } else if (access === "open") {
     if (serviceToken) {
