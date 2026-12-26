@@ -28,7 +28,7 @@ const RECOVERY_COMMENT = "All vitals are back within thresholds. Closing.";
 // a site-wide metric in the Poor band, a single page in the Poor band, and a
 // metric that dropped a rating band across the last release. The issue is
 // opened on the first finding, updated while anything is wrong, and closed once
-// all three are clean. Guarded by a shared cron secret rather than a session,
+// all three are clean and all three were actually read. Guarded by a shared cron secret rather than a session,
 // since a scheduler has no cookies.
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -60,11 +60,14 @@ export async function GET(request: NextRequest) {
     "byVersion",
     "by-version",
   );
+  // An empty section because the read failed is not a clean section, so a run
+  // missing either one can raise or update an issue but never close one.
+  const complete = byPage !== FAILED && byVersion !== FAILED;
 
   const report: AlertReport = {
     site: evaluateBreaches(summary),
-    pages: evaluatePageBreaches(byPage),
-    regressions: evaluateRegressions(byVersion),
+    pages: evaluatePageBreaches(byPage === FAILED ? [] : byPage),
+    regressions: evaluateRegressions(byVersion === FAILED ? [] : byVersion),
   };
   const findings = {
     site: report.site.length,
@@ -105,6 +108,12 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ findings, dispatched: true });
     }
 
+    if (existing && !complete) {
+      // The issue may have been opened for a page or a release this run could
+      // not read, so "all clear" would be a guess.
+      return NextResponse.json({ findings, dispatched: false, incomplete: true });
+    }
+
     if (existing) {
       await closeIssue({
         repo,
@@ -143,22 +152,22 @@ async function readSummary(
   }
 }
 
-/** Reads a secondary list, degrading to [] (logged) on any failure. */
+/** Reads a secondary list, or FAILED (logged) when the call or its body is unusable. */
 async function readList<T>(
   result: UpstreamResult,
   key: string,
   label: string,
-): Promise<T[]> {
+): Promise<T[] | typeof FAILED> {
   if (!result.ok || !result.response.ok) {
     console.error(`[vitals alert] ${label} unavailable; skipping that section`);
-    return [];
+    return FAILED;
   }
   try {
     const data = (await result.response.json()) as Record<string, T[]>;
     return data[key] ?? [];
   } catch (err) {
     console.error(`[vitals alert] could not parse ${label}:`, err);
-    return [];
+    return FAILED;
   }
 }
 

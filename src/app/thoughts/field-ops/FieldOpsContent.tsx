@@ -499,12 +499,39 @@ after   viewport: 900  pageHeight: 900   alertQueue: 367 of 2228 shown`}
         </p>
       </Update>
 
+      <Update
+        id="update-2026-12-26-unacked-alerts"
+        date="December 26, 2026"
+        title="A critical alert could be pushed out of the queue"
+      >
+        <p>
+          The decision at the top of this page says a critical alert stays
+          until someone presses Acknowledge. It didn&apos;t always. The queue
+          keeps 20 alerts, and each update sorted them newest first and cut the
+          rest, so 20 newer info alerts pushed an unacknowledged critical one
+          out. The console&apos;s own ordering could only reorder what had
+          survived the cut.
+        </p>
+        <pre className="mt-3 overflow-x-auto rounded-lg bg-surface p-3 text-[13px] font-mono text-foreground">
+          {`- .sort(newestFirst).slice(0, 20)
++ .sort(byAttention(acknowledgedIds)).slice(0, 20).sort(newestFirst)`}
+        </pre>
+        <p className="text-muted">
+          It trims in the order the console shows them now: unacknowledged
+          first, then severity, then newest. The least pressing alerts go
+          first, an acknowledged one is the first to go, and what&apos;s kept
+          is still stored newest first. The test sends one critical alert and
+          then 20 newer info alerts. On the old code the queue started at{" "}
+          <code className={code}>info19</code> and the critical alert was gone.
+        </p>
+      </Update>
+
       <WhatsNext
         nowShipped={[
           "Snapshot and SSE endpoints in portfolio_api over a pure, deterministic simulation, proxied same-origin.",
           "A WebSocket feed that reconnects with backoff and has the server replay the seconds it missed.",
           "Stale tracks kept at their last position and labelled in words, with the offline banner saying how old the picture is.",
-          "Critical alerts that only clear on an explicit acknowledge, reachable by keyboard.",
+          "Critical alerts that only clear on an explicit acknowledge, reachable by keyboard, and that a flood of newer alerts can no longer push out of the queue.",
           "A low bandwidth mode that slows the stream and pauses video.",
           "A camera tile that follows the same stale rule as the map and list, instead of claiming to receive.",
           "A console that fits the window on wide screens, with the alert queue scrolling in its own column.",
