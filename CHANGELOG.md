@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.10
+
+- Overlapping events in the calendar's day and week views no longer draw on top of each other. Each event's width came from only the events it directly overlapped, so two overlapping events could split the column by different counts, one at 33–67% and the other at 50–75%. Events chained together by overlaps now share one column count, and a separate stretch of the day keeps its own. A throwaway fuzz run over 3,000 random days went from 756 collisions to none.
+- The calendar write-up has a dated update on it.
+
 ## 2026-12-26 - version 9.5.9
 
 - Ripping a Card Lab pack during an ESPN outage says the slate couldn't be rebuilt (503) for every slate kind, instead of "No cards to rip from this slate". The nightly, NFL week and NFL season loaders report an outage with an error flag rather than throwing, and only the NBA season branch looked at it. A slate that was read and really has no cards still gets the 409.
