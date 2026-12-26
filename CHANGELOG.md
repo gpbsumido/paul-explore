@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.6
+
+- A real store's Promotions panel and restock history say they couldn't load when portfolio_api is down, instead of showing an empty list. Both fell back to the seed, which only knows the stores it made up, so a real store got `[]` and read as having no promotions. They go through `seedForStore` like the other per-store reads now: a seeded store still gets its seed data, and a real one gets a 503 that both panels already show.
+- The operator write-up has a dated update on it, and its overview no longer says every read falls back to the seed.
+
 ## 2026-12-26 - version 9.5.5
 
 - Five operator GET routes (a store, its promotions, its restock sessions, one restock session and a promotion's performance) answer a bad id with `400 Invalid identifier` instead of a bare 500 with an empty body. They were the last ones not wrapped in `withOperatorErrors`, so the other operator errors get their usual status and message on them too.
