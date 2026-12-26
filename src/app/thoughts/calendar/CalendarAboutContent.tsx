@@ -30,6 +30,11 @@ export default function CalendarAboutContent() {
       <UpdateTimeline
         entries={[
           {
+            id: "update-2026-12-26-month-keyboard",
+            date: "Dec 26, 2026",
+            title: "Month view had a keyboard handler nothing could reach",
+          },
+          {
             id: "update-2026-12-26-range-change",
             date: "Dec 26, 2026",
             title: "The grid went back to an old month while the next one loaded",
@@ -244,6 +249,28 @@ Q  column 2 of 4  drawn at 50–75%   overlaps P from 9:30 to 10:00, and on scre
           calendar to another shows the loading state. Going from all calendars
           to one keeps only that calendar&rsquo;s events, and the seed, which is
           an all-calendars fetch, is narrowed the same way.
+        </p>
+      </Update>
+      <Update
+        id="update-2026-12-26-month-keyboard"
+        date="December 26, 2026"
+        title="Month view had a keyboard handler nothing could reach"
+      >
+        <p>
+          In month view each day cell had an Enter and Space handler, but the
+          cell couldn&rsquo;t take focus, so a keyboard user had no way to
+          create an event on a day. An eslint-disable comment had hidden the
+          warning. That sits badly next to the line below about fixing
+          accessibility in the markup rather than papering over it, because this
+          one was papered over with a comment.
+        </p>
+        <p className="text-muted">
+          The cell can&rsquo;t be the button, because it holds the event chips
+          and the &ldquo;+N more&rdquo; control, which are buttons themselves.
+          So the day number became the button, named like &ldquo;Create event
+          on Friday, July 10&rdquo;, and a click anywhere in the cell still
+          works with a mouse. The test focuses that button and presses Enter and
+          Space, and the existing axe checks on the month grid still pass.
         </p>
       </Update>
       <WhatsNext
