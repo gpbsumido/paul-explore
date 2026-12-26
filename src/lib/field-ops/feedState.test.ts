@@ -75,4 +75,31 @@ describe("feed state", () => {
     expect(alertsNeedingAttentionFirst(state).map((alert) => alert.id)).toEqual(["i", "c"]);
     expect(state.acknowledgedAlertIds).toContain("c");
   });
+
+  it("never lets newer alerts push out a critical one nobody has acknowledged", () => {
+    const critical = anAlert({ id: "critical", severity: "critical", raisedAtMs: 100 });
+    let state = applyUpdate(emptyFeedState, { tracks: [], alerts: [critical] });
+
+    const newerInfo = Array.from({ length: 20 }, (_, i) =>
+      anAlert({ id: `info${i}`, severity: "info", raisedAtMs: 200 + i }),
+    );
+    state = applyUpdate(state, { tracks: [], alerts: newerInfo });
+
+    expect(state.alerts).toHaveLength(20);
+    expect(alertsNeedingAttentionFirst(state)[0].id).toBe("critical");
+  });
+
+  it("drops acknowledged alerts before unacknowledged ones when it has to trim", () => {
+    const seen = anAlert({ id: "seen", severity: "critical", raisedAtMs: 100 });
+    let state = applyUpdate(emptyFeedState, { tracks: [], alerts: [seen] });
+    state = acknowledgeAlert(state, "seen");
+
+    const newerInfo = Array.from({ length: 20 }, (_, i) =>
+      anAlert({ id: `info${i}`, severity: "info", raisedAtMs: 200 + i }),
+    );
+    state = applyUpdate(state, { tracks: [], alerts: newerInfo });
+
+    expect(state.alerts.map((alert) => alert.id)).not.toContain("seen");
+    expect(state.alerts).toHaveLength(20);
+  });
 });

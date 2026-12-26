@@ -709,4 +709,11 @@ describe("operator-dashboard write-up registration", () => {
     });
     expect(link).toHaveAttribute("href", "#update-2026-11-18-writes-and-resume");
   });
+
+  it("has a timeline entry linking to the outage-as-empty update", () => {
+    render(<OperatorDashboardContent />);
+    expect(document.getElementById("update-2026-12-26-outage-empty")).not.toBeNull();
+    const links = screen.getAllByRole("link", { name: /two lists that still read an outage as empty/i });
+    expect(links.some((a) => a.getAttribute("href") === "#update-2026-12-26-outage-empty")).toBe(true);
+  });
 });
