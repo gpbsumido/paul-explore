@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.8
+
+- Changing a flag when the session is still there but Auth0 can't hand over a token answers `401 Sign in to change this flag` instead of a bare 500. That happens with an expired refresh token or an Auth0 error. It's the same status the other signed-in routes give when the token lookup fails, and it's logged as a warning. The flag console doesn't ask them to sign in yet; that's issue #800.
+
 ## 2026-12-26 - version 9.5.7
 
 - The vitals alert no longer closes its GitHub issue on a run that couldn't read by-page or by-version. A failed read became an empty list, which looks the same as a clean one, so an issue opened for a single Poor page was closed as "All vitals are back within thresholds" whenever that section was down, with the page possibly still Poor. A run like that can still open or update the issue from what it did read, but it answers `{ dispatched: false, incomplete: true }` and leaves closing to a run that reads everything.
