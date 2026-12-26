@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.13
+
+- The "Searching cards…" spinner in the event modal's card search shows while a search is out. The query had `placeholderData: []`, which makes TanStack Query report success for the whole fetch, so `isLoading` never turned true and a search with no results looked the same as one still running. A term that's already cached doesn't flash the spinner.
+
 ## 2026-12-26 - version 9.5.12
 
 - The calendar keeps the events it has on screen while a new date window loads. Scrolling on to the next period or changing view swapped them for the server-rendered month, or for nothing, until the fetch landed, and with nothing the scroll area dimmed and stopped taking the pointer mid-scroll. A static `placeholderData` is reused for every new query key, so it's a function of the last window's data now.
