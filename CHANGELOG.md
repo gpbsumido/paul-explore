@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.11
+
+- An unacknowledged critical alert stays in the field ops queue when newer alerts pile up. The queue keeps 20 alerts and trimmed them newest first, so 20 newer info alerts pushed a critical one out, which broke what 9.5.0 promised. It now trims in the order the console shows them (unacknowledged first, then severity, then newest), so the least pressing alerts go first and an acknowledged one is the first to go.
+- The field ops write-up has a dated update on it.
+
 ## 2026-12-26 - version 9.5.10
 
 - Overlapping events in the calendar's day and week views no longer draw on top of each other. Each event's width came from only the events it directly overlapped, so two overlapping events could split the column by different counts, one at 33–67% and the other at 50–75%. Events chained together by overlaps now share one column count, and a separate stretch of the day keeps its own. A throwaway fuzz run over 3,000 random days went from 756 collisions to none.
