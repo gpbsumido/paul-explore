@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { formatCents } from "@/lib/budget/format";
 import {
   historicalTotals,
@@ -8,6 +8,7 @@ import {
   type Granularity,
 } from "@/lib/budget/analytics";
 import type { Budget } from "@/lib/budget/types";
+import { browserTimeZone, zoneLabel } from "@/lib/operator-timezone";
 
 const card = "rounded-2xl border border-border bg-surface p-4";
 
@@ -23,19 +24,30 @@ const GRANULARITIES: Granularity[] = ["week", "month", "year"];
 /**
  * Historical spend rolled up by week, month, or year, with the current period
  * compared to the one before it. Takes `now` so the buckets are testable
- * against a fixed date rather than whatever day the suite runs on.
+ * against a fixed date rather than whatever day the suite runs on. Periods are
+ * cut at midnight in the viewer's own zone (`timeZone`, the browser's unless a
+ * test pins it), and the panel says which zone that is.
  */
 export default function HistoryPanel({
   budget,
   now = new Date(),
+  timeZone: pinnedZone,
 }: {
   budget: Budget;
   now?: Date;
+  timeZone?: string;
 }) {
   const [granularity, setGranularity] = useState<Granularity>("month");
+  const timeZone = useMemo(() => pinnedZone ?? browserTimeZone(), [pinnedZone]);
   const span = SPAN[granularity];
-  const buckets = historicalTotals(budget.expenses, now, granularity, span.count);
-  const cmp = periodComparison(budget.expenses, now, granularity);
+  const buckets = historicalTotals(
+    budget.expenses,
+    now,
+    granularity,
+    span.count,
+    timeZone,
+  );
+  const cmp = periodComparison(budget.expenses, now, granularity, timeZone);
   const max = Math.max(1, ...buckets.map((b) => b.totalCents));
 
   const up = cmp.deltaCents > 0;
@@ -101,6 +113,10 @@ export default function HistoryPanel({
           </li>
         ))}
       </ul>
+      <p data-testid="history-zone" className="mt-3 text-xs text-muted">
+        Weeks, months and years start at midnight {zoneLabel(timeZone)} time,
+        your local time.
+      </p>
     </section>
   );
 }

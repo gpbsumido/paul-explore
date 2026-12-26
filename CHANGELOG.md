@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.16
+
+- The budget starts its billing cycle and its week, month and year history at midnight in your own time zone, and says which. They were cut at midnight UTC while expenses are entered on the local clock, so in Toronto anything after 7pm (8pm in summer) on the last day of a month counted in the next one, and the same went for the evening before the cycle start day and Sunday evenings in the weekly view. Expenses are still stored in UTC. The "This cycle" card reads "since 9/1/2026, midnight Toronto time", and the history ends with a line naming the zone.
+- The budget write-up has a dated update on it, since it said the cycle was computed in UTC on purpose.
+
 ## 2026-12-26 - version 9.5.15
 
 - `toCents` rounds half cents away from zero. `toCents(1.005)` gave 1.00 because `1.005 * 100` is 100.49999999999999, so Alberta GST on $161.70 came out at $8.08 instead of $8.09, and `toCents(-0.125)` gave -0.12 while 0.125 gave 0.13, so a refund didn't mirror its charge. Everything else rounds as before.
