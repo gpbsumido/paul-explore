@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.19
+
+- The gallery wall's print estimate adds up. The tax line and the total were rounded separately, so $1.50 in Ontario showed $0.20 of tax and a $1.69 total. The total is now the subtotal plus the tax line, both rounded with `toCents`. Across subtotals from $0.01 to $2,000 at every province rate, 5,240 had been a cent off. Totals that already added up don't change.
+
 ## 2026-12-26 - version 9.5.18
 
 - Plumbing, no visible change: seven components each had their own "has the page hydrated yet?" check, under four names, and one of them returned the opposite boolean. They all use one `useHydrated` hook now.
