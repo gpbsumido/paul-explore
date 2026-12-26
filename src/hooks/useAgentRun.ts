@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useMachine } from "@xstate/react";
 import { agentMachine, toRunState } from "@/lib/agent/agent-machine";
 import { createMockStream } from "@/lib/agent/mock-stream";
@@ -40,6 +40,13 @@ export function useAgentRun(): AgentRunResult {
 
       const parser = createSSEParser();
       const reader = stream.getReader();
+      // Aborting has to reach the stream too. Otherwise a stopped run keeps
+      // its timers going, and one stopped at an approval pause waits forever.
+      controller.signal.addEventListener(
+        "abort",
+        () => void reader.cancel().catch(() => {}),
+        { once: true },
+      );
 
       const read = async () => {
         try {
@@ -126,7 +133,14 @@ export function useAgentRun(): AgentRunResult {
 
   const deny = useCallback(() => {
     send({ type: "RESOLVE_APPROVAL", approved: false });
+    // A denied run is over, so nothing should resume the paused script.
+    resumeRef.current = null;
+    abortRef.current?.abort();
+    abortRef.current = null;
   }, [send]);
+
+  // Leaving the page mid-run shouldn't leave the stream running behind it.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const reset = useCallback(() => {
     abortRef.current?.abort();

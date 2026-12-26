@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.21
+
+- Stop, Reset, Deny and leaving the page now end the agent demo's stream. They only changed the state, so the mock script's timers kept firing into a buffer nobody read, and a run denied or stopped at the approval pause waited forever. The run's `AbortController` cancels the reader when it aborts now. Nothing changes on screen.
+- The ai-agent-patterns write-up has a dated update on it.
+
 ## 2026-12-26 - version 9.5.20
 
 - Keyboard users can create an event from the calendar's month view. Each day cell had an Enter and Space handler but couldn't take focus, and an eslint-disable hid the warning. The day number is now a button named like "Create event on Friday, July 10", with a focus ring, and clicking anywhere in the cell still works.
