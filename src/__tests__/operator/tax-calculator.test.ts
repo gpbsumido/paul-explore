@@ -162,15 +162,13 @@ describe("computeTax", () => {
 // ---------------------------------------------------------------------------
 
 describe("buildTaxHistory", () => {
-  const now = new Date("2026-07-15T12:00:00Z");
-
   it("groups sales into monthly periods newest-first", () => {
     const sales = [
       buildSale({ total: 100, timestamp: "2026-07-01T10:00:00Z" }),
       buildSale({ total: 200, timestamp: "2026-06-10T10:00:00Z" }),
       buildSale({ total: 50, timestamp: "2026-06-20T10:00:00Z" }),
     ];
-    const history = buildTaxHistory(sales, "ON", now);
+    const history = buildTaxHistory(sales, "ON");
     expect(history).toHaveLength(2);
     expect(history[0].period).toBe("2026-07");
     expect(history[1].period).toBe("2026-06");
@@ -181,26 +179,41 @@ describe("buildTaxHistory", () => {
       buildSale({ total: 100, timestamp: "2026-06-10T10:00:00Z" }),
       buildSale({ total: 50, timestamp: "2026-06-20T10:00:00Z" }),
     ];
-    const history = buildTaxHistory(sales, "ON", now);
+    const history = buildTaxHistory(sales, "ON");
     expect(history[0].subtotal).toBe(150);
     expect(history[0].hst).toBe(19.5);
     expect(history[0].total).toBe(169.5);
   });
 
-  it("splits sales at the UTC month boundary", () => {
+  it("splits sales at the month boundary of the zone it's given", () => {
     const sales = [
       buildSale({ total: 10, timestamp: "2026-06-30T23:59:59Z" }),
       buildSale({ total: 20, timestamp: "2026-07-01T00:00:00Z" }),
+      buildSale({ total: 40, timestamp: "2026-07-01T06:00:00Z" }),
     ];
-    const history = buildTaxHistory(sales, "AB", now);
-    expect(history.map((row) => [row.period, row.subtotal])).toEqual([
-      ["2026-07", 20],
+
+    // In UTC the boundary is midnight UTC.
+    expect(
+      buildTaxHistory(sales, "AB", "UTC").map((row) => [row.period, row.subtotal]),
+    ).toEqual([
+      ["2026-07", 60],
       ["2026-06", 10],
+    ]);
+
+    // In Edmonton (UTC-6 in summer) the first two sales were still June 30.
+    expect(
+      buildTaxHistory(sales, "AB", "America/Edmonton").map((row) => [
+        row.period,
+        row.subtotal,
+      ]),
+    ).toEqual([
+      ["2026-07", 40],
+      ["2026-06", 30],
     ]);
   });
 
   it("returns an empty history when there are no sales", () => {
-    expect(buildTaxHistory([], "ON", now)).toEqual([]);
+    expect(buildTaxHistory([], "ON")).toEqual([]);
   });
 });
 
@@ -209,14 +222,12 @@ describe("buildTaxHistory", () => {
 // ---------------------------------------------------------------------------
 
 describe("summarizeRemittance", () => {
-  const now = new Date("2026-07-15T12:00:00Z");
-
   it("totals the federal (GST/HST) portion across periods", () => {
     const sales = [
       buildSale({ total: 100, timestamp: "2026-07-01T10:00:00Z" }),
       buildSale({ total: 100, timestamp: "2026-06-01T10:00:00Z" }),
     ];
-    const history = buildTaxHistory(sales, "ON", now);
+    const history = buildTaxHistory(sales, "ON");
     const owed = summarizeRemittance(history);
     // 13% HST on 100 twice = 26 federal, no provincial for HST
     expect(owed.federalOwed).toBe(26);
@@ -226,7 +237,7 @@ describe("summarizeRemittance", () => {
 
   it("splits federal and provincial for GST+PST provinces", () => {
     const sales = [buildSale({ total: 100, timestamp: "2026-07-01T10:00:00Z" })];
-    const history = buildTaxHistory(sales, "BC", now);
+    const history = buildTaxHistory(sales, "BC");
     const owed = summarizeRemittance(history);
     expect(owed.federalOwed).toBe(5);
     expect(owed.provincialOwed).toBe(7);

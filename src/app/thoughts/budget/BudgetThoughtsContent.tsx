@@ -251,6 +251,32 @@ return <BudgetSignedOut />; // was <BudgetContent /> — the localStorage tracke
         </p>
       </Update>
 
+      <Update
+        id="update-2026-12-26-local-time"
+        date="December 26, 2026"
+        title="The cycle moved to your own midnight"
+      >
+        <p>
+          Near the top I wrote that the cycle boundary is computed in UTC so it
+          lines up with the stored timestamps. It lined up with the storage and
+          not with the person. Expenses are entered on the local clock and
+          stored as UTC instants, so in Toronto anything after 7pm (8pm in
+          summer) on the last day of a month counted in the next one. The
+          evening before the cycle start day and Sunday evenings in the weekly
+          view slipped the same way, and nothing on the page said UTC.
+        </p>
+        <p className="text-muted">
+          Expenses are still stored in UTC. The analytics take an optional time
+          zone, defaulting to UTC so every existing test and caller is
+          unchanged, and the page passes the browser&apos;s. The cycle and the
+          week, month and year history start at midnight there, the month
+          starts follow the clock change, and the page says which zone: the
+          This cycle card reads &ldquo;since 9/1/2026, midnight Toronto
+          time&rdquo;. The clock is still an argument, so each of those cases is
+          a test in <code className={code}>America/Toronto</code>.
+        </p>
+      </Update>
+
       <WhatsNext
         nowShipped={[
           "A three-step add flow — category, amount, optional date/time, tags, note and vendor — in a spring-loaded bottom sheet.",

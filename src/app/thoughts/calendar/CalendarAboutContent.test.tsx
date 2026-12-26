@@ -32,4 +32,20 @@ describe("CalendarAboutContent", () => {
       screen.getByRole("link", { name: /three failures that all looked fine/i }),
     ).toHaveAttribute("href", "#update-2026-11-18-silent-failures");
   });
+
+  it("carries the overlap update, linked from the timeline", () => {
+    render(<CalendarAboutContent />);
+    expect(document.getElementById("update-2026-12-26-overlap")).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: /overlapping events drew on top of each other/i }),
+    ).toHaveAttribute("href", "#update-2026-12-26-overlap");
+  });
+
+  it("carries the range-change update, linked from the timeline", () => {
+    render(<CalendarAboutContent />);
+    expect(document.getElementById("update-2026-12-26-range-change")).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: /the grid went back to an old month while the next one loaded/i }),
+    ).toHaveAttribute("href", "#update-2026-12-26-range-change");
+  });
 });

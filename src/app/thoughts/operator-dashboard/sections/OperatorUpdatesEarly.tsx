@@ -8,6 +8,66 @@ export function OperatorUpdatesEarly() {
   return (
     <>
       <section
+        id="update-2026-12-26-tax-months"
+        className="scroll-mt-24 rounded-xl border border-primary-400/40 bg-primary-500/5 p-5"
+      >
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">
+          Update &mdash; December 26, 2026
+        </p>
+        <h2 className="mt-1 mb-3 text-lg font-bold">
+          The Tax tab moved to your own time zone
+        </h2>
+        <p className="text-muted">
+          In August I put the charts on the store&apos;s time zone and wrote
+          that the store&apos;s day belongs to the store. The Tax tab never got
+          there. It grouped sales into months by cutting the UTC timestamp, so
+          a 9pm June 30 sale in Toronto counted in July, and nothing on the tab
+          said which zone it used.
+        </p>
+        <p className="mt-3 text-muted">
+          I decided to keep storing everything in UTC and draw the boundaries
+          someone reads on their own clock, with a line saying so, which is
+          what the budget does too. So the Tax tab&apos;s months start at
+          midnight in the viewer&apos;s zone, not the store&apos;s, and under
+          Remittance history it reads &ldquo;Months start at midnight Toronto
+          time, your local time.&rdquo; The pinned test now checks that the
+          same three sales split differently in UTC and in Edmonton.
+        </p>
+        <p className="mt-3 text-muted">
+          That leaves one store page on two zones: Sales, Alerts and Promotions
+          still measure days in the store&apos;s. Either every tab follows the
+          viewer, or this one goes back to the store, which is one line.
+        </p>
+      </section>
+      <section
+        id="update-2026-12-26-outage-empty"
+        className="scroll-mt-24 rounded-xl border border-primary-400/40 bg-primary-500/5 p-5"
+      >
+        <p className="text-xs font-semibold uppercase tracking-wider text-primary-600 dark:text-primary-400">
+          Update &mdash; December 26, 2026
+        </p>
+        <h2 className="mt-1 mb-3 text-lg font-bold">
+          Two lists that still read an outage as empty
+        </h2>
+        <p className="text-muted">
+          The November update below stopped refused writes from passing as
+          successes. Two reads had the same problem in another shape. With
+          portfolio_api down, a real store&apos;s Promotions panel and restock
+          history fell back to the seed, and the seed only knows the stores it
+          made up, so a real store got an empty list. That reads as &ldquo;this
+          store has no promotions&rdquo;, which is the mistake{" "}
+          <code className={code}>seedForStore</code> was added to stop for
+          inventory, alerts, sales and the planogram.
+        </p>
+        <p className="mt-3 text-muted">
+          Both go through <code className={code}>seedForStore</code> now. A
+          seeded store still gets its seed data, and a real store gets a 503
+          that both panels already knew how to show. The overview above said
+          every read falls back to the seed, which hadn&apos;t been true for a
+          while, so it says what happens now.
+        </p>
+      </section>
+      <section
         id="update-2026-11-18-writes-and-resume"
         className="scroll-mt-24 rounded-xl border border-primary-400/40 bg-primary-500/5 p-5"
       >
