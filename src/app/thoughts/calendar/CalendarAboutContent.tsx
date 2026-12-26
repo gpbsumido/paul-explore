@@ -30,6 +30,11 @@ export default function CalendarAboutContent() {
       <UpdateTimeline
         entries={[
           {
+            id: "update-2026-12-26-range-change",
+            date: "Dec 26, 2026",
+            title: "The grid went back to an old month while the next one loaded",
+          },
+          {
             id: "update-2026-12-26-overlap",
             date: "Dec 26, 2026",
             title: "Overlapping events drew on top of each other",
@@ -206,6 +211,39 @@ Q  column 2 of 4  drawn at 50–75%   overlaps P from 9:30 to 10:00, and on scre
           the new one checks every pair for overlap in time and on screen. A
           throwaway fuzz run over 3,000 random days found 756 collisions before
           the fix and none after.
+        </p>
+      </Update>
+      <Update
+        id="update-2026-12-26-range-change"
+        date="December 26, 2026"
+        title="The grid went back to an old month while the next one loaded"
+      >
+        <p>
+          Every time the fetch window changed, by scrolling on to the next
+          period or switching between day, week, month and year, the grid
+          showed the wrong events until the new fetch landed. Signed in, it went
+          back to the server-rendered current month, so events in other months
+          and ones added this session vanished and came back. With no seed it
+          went blank, and since the scroll area dims and stops taking the
+          pointer while it loads, scrolling stalled partway.
+        </p>
+        <pre className={pre}>
+          {`- placeholderData: initialEvents,
++ placeholderData: (previousData) => previousData ?? initialEvents,`}
+        </pre>
+        <p className="text-muted">
+          A static placeholder is used again for every new query key that has
+          no data yet, not only the first. I read that in TanStack Query&rsquo;s
+          own observer code rather than the docs. The function form gets the
+          last window&rsquo;s events instead, and the seed only shows before
+          anything has loaded.
+        </p>
+        <p className="text-muted">
+          Switching calendars is the one place keeping the last events would be
+          wrong, because they belong to another calendar. Going from one
+          calendar to another shows the loading state. Going from all calendars
+          to one keeps only that calendar&rsquo;s events, and the seed, which is
+          an all-calendars fetch, is narrowed the same way.
         </p>
       </Update>
       <WhatsNext

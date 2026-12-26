@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.12
+
+- The calendar keeps the events it has on screen while a new date window loads. Scrolling on to the next period or changing view swapped them for the server-rendered month, or for nothing, until the fetch landed, and with nothing the scroll area dimmed and stopped taking the pointer mid-scroll. A static `placeholderData` is reused for every new query key, so it's a function of the last window's data now.
+- Switching calendars shows the loading state rather than the last calendar's events, and the server seed is narrowed to the chosen calendar instead of showing every calendar's events under it.
+- The calendar write-up has a dated update on it.
+
 ## 2026-12-26 - version 9.5.11
 
 - An unacknowledged critical alert stays in the field ops queue when newer alerts pile up. The queue keeps 20 alerts and trimmed them newest first, so 20 newer info alerts pushed a critical one out, which broke what 9.5.0 promised. It now trims in the order the console shows them (unacknowledged first, then severity, then newest), so the least pressing alerts go first and an acknowledged one is the first to go.
