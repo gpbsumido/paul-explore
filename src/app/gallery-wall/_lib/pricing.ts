@@ -10,6 +10,8 @@
  * which is why they look so cheap next to the enlargements.
  */
 
+import { toCents } from "@/lib/operator-utils";
+
 /** Price per print in CAD, keyed by the frame size ids in `frames.ts`. */
 export const PRINT_PRICES_CAD: Readonly<Record<string, number>> = {
   "4x6": 0.14,
@@ -53,7 +55,7 @@ export function estimatePrintCost(sizeIds: readonly string[]): PriceEstimate {
       }
       return {
         ...estimate,
-        total: Math.round((estimate.total + price) * 100) / 100,
+        total: toCents(estimate.total + price),
         priced: estimate.priced + 1,
       };
     },
@@ -110,7 +112,16 @@ export function taxRateFor(
   return rate === undefined ? { rate: null, region } : { rate, region };
 }
 
-/** Apply a tax rate to a subtotal, rounded to cents. */
+/** The tax on a subtotal, rounded to cents. This is the receipt's tax line. */
+export function taxOn(subtotal: number, rate: number): number {
+  return toCents(subtotal * rate);
+}
+
+/**
+ * The subtotal plus its tax line. Built from `taxOn` rather than rounding
+ * `subtotal * (1 + rate)` on its own, because rounding twice can land a cent
+ * apart: $1.50 in Ontario would show $0.20 of tax and a $1.69 total.
+ */
 export function withTax(subtotal: number, rate: number): number {
-  return Math.round(subtotal * (1 + rate) * 100) / 100;
+  return toCents(subtotal + taxOn(subtotal, rate));
 }

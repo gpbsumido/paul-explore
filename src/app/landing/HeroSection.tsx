@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useHydrated } from "@/hooks/useHydrated";
 import dynamic from "next/dynamic";
 import { m } from "framer-motion";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
@@ -53,11 +53,7 @@ const SUBTITLE_STYLE_LIGHT = {
 export default function HeroSection() {
   // mounted gates the entrance animation so the H1 is visible in SSR HTML
   // (initial={false} server-side preserves LCP) and only animates on the client.
-  const mounted = useSyncExternalStore(
-    () => () => {},
-    () => true,
-    () => false,
-  );
+  const mounted = useHydrated();
   const prefersReduced = usePrefersReducedMotion();
   const transition = prefersReduced ? instantTransition : undefined;
   const { theme } = useTheme();

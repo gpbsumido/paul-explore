@@ -1,5 +1,89 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.20
+
+- Keyboard users can create an event from the calendar's month view. Each day cell had an Enter and Space handler but couldn't take focus, and an eslint-disable hid the warning. The day number is now a button named like "Create event on Friday, July 10", with a focus ring, and clicking anywhere in the cell still works.
+- The calendar write-up has a dated update on it.
+
+## 2026-12-26 - version 9.5.19
+
+- The gallery wall's print estimate adds up. The tax line and the total were rounded separately, so $1.50 in Ontario showed $0.20 of tax and a $1.69 total. The total is now the subtotal plus the tax line, both rounded with `toCents`. Across subtotals from $0.01 to $2,000 at every province rate, 5,240 had been a cent off. Totals that already added up don't change.
+
+## 2026-12-26 - version 9.5.18
+
+- Plumbing, no visible change: seven components each had their own "has the page hydrated yet?" check, under four names, and one of them returned the opposite boolean. They all use one `useHydrated` hook now.
+
+## 2026-12-26 - version 9.5.17
+
+- A store's Tax tab groups sales into months that start at midnight in your time zone, and says so under Remittance history. It cut the UTC timestamp, so a 9pm June 30 sale in Toronto counted in July. Sales are still stored in UTC. The store page's Sales, Alerts and Promotions tabs still use the store's zone.
+- The operator write-up has a dated update on it, and its overview names the Tax tab as the one that follows the viewer.
+
+## 2026-12-26 - version 9.5.16
+
+- The budget starts its billing cycle and its week, month and year history at midnight in your own time zone, and says which. They were cut at midnight UTC while expenses are entered on the local clock, so in Toronto anything after 7pm (8pm in summer) on the last day of a month counted in the next one, and the same went for the evening before the cycle start day and Sunday evenings in the weekly view. Expenses are still stored in UTC. The "This cycle" card reads "since 9/1/2026, midnight Toronto time", and the history ends with a line naming the zone.
+- The budget write-up has a dated update on it, since it said the cycle was computed in UTC on purpose.
+
+## 2026-12-26 - version 9.5.15
+
+- `toCents` rounds half cents away from zero. `toCents(1.005)` gave 1.00 because `1.005 * 100` is 100.49999999999999, so Alberta GST on $161.70 came out at $8.08 instead of $8.09, and `toCents(-0.125)` gave -0.12 while 0.125 gave 0.13, so a refund didn't mirror its charge. Everything else rounds as before.
+- portfolio_api 6.6.2 makes the same change to `roundCents`, and both parity tests pin the case, so ship the two together.
+
+## 2026-12-26 - version 9.5.14
+
+- The agent demo on /learn/ai-agent-patterns follows new content down its timeline while you're within 100px of the bottom, and stays put once you scroll up. Nothing scrolled it before, so streamed text, tool cards and the approval gate landed below the fold, and the Scroll to bottom button never appeared because content growing fires no scroll event.
+- The ai-agent-patterns write-up has a dated update on it, since its auto-scroll section described behaviour the demo didn't have.
+
+## 2026-12-26 - version 9.5.13
+
+- The "Searching cards…" spinner in the event modal's card search shows while a search is out. The query had `placeholderData: []`, which makes TanStack Query report success for the whole fetch, so `isLoading` never turned true and a search with no results looked the same as one still running. A term that's already cached doesn't flash the spinner.
+
+## 2026-12-26 - version 9.5.12
+
+- The calendar keeps the events it has on screen while a new date window loads. Scrolling on to the next period or changing view swapped them for the server-rendered month, or for nothing, until the fetch landed, and with nothing the scroll area dimmed and stopped taking the pointer mid-scroll. A static `placeholderData` is reused for every new query key, so it's a function of the last window's data now.
+- Switching calendars shows the loading state rather than the last calendar's events, and the server seed is narrowed to the chosen calendar instead of showing every calendar's events under it.
+- The calendar write-up has a dated update on it.
+
+## 2026-12-26 - version 9.5.11
+
+- An unacknowledged critical alert stays in the field ops queue when newer alerts pile up. The queue keeps 20 alerts and trimmed them newest first, so 20 newer info alerts pushed a critical one out, which broke what 9.5.0 promised. It now trims in the order the console shows them (unacknowledged first, then severity, then newest), so the least pressing alerts go first and an acknowledged one is the first to go.
+- The field ops write-up has a dated update on it.
+
+## 2026-12-26 - version 9.5.10
+
+- Overlapping events in the calendar's day and week views no longer draw on top of each other. Each event's width came from only the events it directly overlapped, so two overlapping events could split the column by different counts, one at 33–67% and the other at 50–75%. Events chained together by overlaps now share one column count, and a separate stretch of the day keeps its own. A throwaway fuzz run over 3,000 random days went from 756 collisions to none.
+- The calendar write-up has a dated update on it.
+
+## 2026-12-26 - version 9.5.9
+
+- Ripping a Card Lab pack during an ESPN outage says the slate couldn't be rebuilt (503) for every slate kind, instead of "No cards to rip from this slate". The nightly, NFL week and NFL season loaders report an outage with an error flag rather than throwing, and only the NBA season branch looked at it. A slate that was read and really has no cards still gets the 409.
+
+## 2026-12-26 - version 9.5.8
+
+- Changing a flag when the session is still there but Auth0 can't hand over a token answers `401 Sign in to change this flag` instead of a bare 500. That happens with an expired refresh token or an Auth0 error. It's the same status the other signed-in routes give when the token lookup fails, and it's logged as a warning. The flag console doesn't ask them to sign in yet; that's issue #800.
+
+## 2026-12-26 - version 9.5.7
+
+- The vitals alert no longer closes its GitHub issue on a run that couldn't read by-page or by-version. A failed read became an empty list, which looks the same as a clean one, so an issue opened for a single Poor page was closed as "All vitals are back within thresholds" whenever that section was down, with the page possibly still Poor. A run like that can still open or update the issue from what it did read, but it answers `{ dispatched: false, incomplete: true }` and leaves closing to a run that reads everything.
+- The vitals write-up has a dated update on it.
+
+## 2026-12-26 - version 9.5.6
+
+- A real store's Promotions panel and restock history say they couldn't load when portfolio_api is down, instead of showing an empty list. Both fell back to the seed, which only knows the stores it made up, so a real store got `[]` and read as having no promotions. They go through `seedForStore` like the other per-store reads now: a seeded store still gets its seed data, and a real one gets a 503 that both panels already show.
+- The operator write-up has a dated update on it, and its overview no longer says every read falls back to the seed.
+
+## 2026-12-26 - version 9.5.5
+
+- Five operator GET routes (a store, its promotions, its restock sessions, one restock session and a promotion's performance) answer a bad id with `400 Invalid identifier` instead of a bare 500 with an empty body. They were the last ones not wrapped in `withOperatorErrors`, so the other operator errors get their usual status and message on them too.
+
+## 2026-12-26 - version 9.5.4
+
+- A signed-out visit to a protected page keeps its query string through the login. The proxy set `returnTo` to the path alone, so a check-in display link, `/check-in/display?site=abc`, came back from Auth0 as `/check-in/display` with no site to show, and the Google Calendar callback on `/settings` lost its code when the session had lapsed. `returnTo` is still a same-origin relative path, and the SDK still refuses anything else.
+- The login-redirect write-up has a section on this, the fourth bug at the same choke point.
+
+## 2026-12-26 - version 9.5.3
+
+- Removing an ESPN league from a ZeroProof league no longer reports success when the backend refused it. The league route answered 204 whatever came back, so a 403 for someone who isn't the commissioner, a 404 or a 500 all looked like it worked, and the league just stayed in the list. It now passes the backend's status through with "Failed to remove ESPN league", the same as the admin route, and the league page shows the error.
+
 ## 2026-11-26 - version 9.5.2
 
 - The field ops console fits the window on wide screens. Each new alert used to make the page taller, so after a few minutes the newest ones were below the fold and reading them scrolled the map out of view. The alert queue now scrolls in its own column, can be focused to scroll from the keyboard, and keeps its heading pinned. The map stretches to fill the height that's left, and the camera tile drops from a full 16:9 frame to 224px. With 30 alerts sent in, a 900px window went from a 2761px page to 900px. A Playwright test fakes the socket and fails if the page is taller than the window, since jsdom can't measure layout. Below 1024px wide it stays one scrolling column, with the queue capped at 384px.

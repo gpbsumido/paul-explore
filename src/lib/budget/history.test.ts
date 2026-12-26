@@ -141,3 +141,57 @@ describe("periodComparison", () => {
     expect(cmp.deltaPct).toBe(-63);
   });
 });
+
+describe("history in the viewer's time zone", () => {
+  const TORONTO = "America/Toronto";
+
+  it("puts New Year's Eve evening in December, where it happened", () => {
+    // 9pm on Dec 31 in Toronto is 2am on Jan 1 in UTC.
+    const expenses = [at("2027-01-01T02:00:00.000Z", 1000)];
+    const now = new Date("2027-01-15T17:00:00.000Z");
+
+    const buckets = historicalTotals(expenses, now, "month", 2, TORONTO);
+
+    expect(buckets.map((b) => [b.label, b.totalCents])).toEqual([
+      ["Dec 2026", 1000],
+      ["Jan 2027", 0],
+    ]);
+    expect(buckets[1].start).toBe("2027-01-01T05:00:00.000Z");
+  });
+
+  it("starts weeks on local Monday midnight and labels them with the local date", () => {
+    // Sunday 10pm in Toronto is Monday 3am in UTC.
+    const sundayNight = "2026-09-14T02:00:00.000Z";
+    const now = new Date("2026-09-16T16:00:00.000Z"); // Wednesday
+    const buckets = historicalTotals(
+      [at(sundayNight, 1000)],
+      now,
+      "week",
+      2,
+      TORONTO,
+    );
+
+    expect(buckets.map((b) => [b.label, b.totalCents])).toEqual([
+      ["Wk of Sep 7", 1000],
+      ["Wk of Sep 14", 0],
+    ]);
+  });
+
+  it("keeps a month a calendar month across the clocks changing", () => {
+    const now = new Date("2026-11-20T17:00:00.000Z");
+    const buckets = historicalTotals([], now, "month", 2, TORONTO);
+
+    // October starts in daylight time (UTC-4), November in standard time (UTC-5).
+    expect(buckets.map((b) => b.start)).toEqual([
+      "2026-10-01T04:00:00.000Z",
+      "2026-11-01T04:00:00.000Z",
+    ]);
+  });
+
+  it("compares this month against last month in the viewer's zone", () => {
+    const expenses = [at("2027-01-01T02:00:00.000Z", 1000)];
+    const now = new Date("2027-01-15T17:00:00.000Z");
+
+    expect(periodComparison(expenses, now, "month", TORONTO).previousCents).toBe(1000);
+  });
+});

@@ -117,22 +117,16 @@ function CalendarGrid({
             totalItems - eventSlots.length - countdownSlots.length;
 
           return (
-            // eslint-disable-next-line jsx-a11y/no-static-element-interactions
+            // A click anywhere in the cell is a mouse shortcut. The keyboard
+            // way in is the day-number button below, since the cell can't be a
+            // button itself: it holds the event chips, which are buttons too.
+            // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events
             <div
               key={day.toISOString()}
               aria-label={`${format(day, "EEEE, MMMM d")}${today ? " (today)" : ""}`}
               onClick={(e) => {
                 if ((e.target as HTMLElement).closest("button, a")) return;
                 onDayClick(day);
-              }}
-              onKeyDown={(e) => {
-                if (
-                  (e.key === "Enter" || e.key === " ") &&
-                  !(e.target as HTMLElement).closest("button, a")
-                ) {
-                  e.preventDefault();
-                  onDayClick(day);
-                }
               }}
               data-scroll-target={today || undefined}
               className={[
@@ -151,9 +145,12 @@ function CalendarGrid({
                 .join(" ")}
             >
               {/* Day number — larger today circle with a glow halo */}
-              <span
+              <button
+                type="button"
+                aria-label={`Create event on ${format(day, "EEEE, MMMM d")}`}
+                onClick={() => onDayClick(day)}
                 className={[
-                  "inline-flex items-center justify-center h-7 w-7 text-sm rounded-full transition-colors",
+                  "inline-flex items-center justify-center h-7 w-7 text-sm rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500",
                   today
                     ? "bg-primary-600 text-white font-semibold shadow-[0_0_0_4px_rgba(21,124,107,0.12)]"
                     : inMonth
@@ -162,7 +159,7 @@ function CalendarGrid({
                 ].join(" ")}
               >
                 {format(day, "d")}
-              </span>
+              </button>
 
               {/* Event and countdown chips — spanning event bars first, then timed events, then countdowns */}
               {inMonth &&

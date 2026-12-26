@@ -41,4 +41,11 @@ describe("FieldOpsContent", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/pageHeight: 2761/)).toBeInTheDocument();
   });
+
+  it("records the critical alert that could be pushed out of the queue as a dated update", () => {
+    render(<FieldOpsContent />);
+    expect(
+      screen.getByRole("heading", { name: /critical alert could be pushed out of the queue/i }),
+    ).toBeInTheDocument();
+  });
 });
