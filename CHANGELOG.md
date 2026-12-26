@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.15
+
+- `toCents` rounds half cents away from zero. `toCents(1.005)` gave 1.00 because `1.005 * 100` is 100.49999999999999, so Alberta GST on $161.70 came out at $8.08 instead of $8.09, and `toCents(-0.125)` gave -0.12 while 0.125 gave 0.13, so a refund didn't mirror its charge. Everything else rounds as before.
+- portfolio_api 6.6.2 makes the same change to `roundCents`, and both parity tests pin the case, so ship the two together.
+
 ## 2026-12-26 - version 9.5.14
 
 - The agent demo on /learn/ai-agent-patterns follows new content down its timeline while you're within 100px of the bottom, and stays put once you scroll up. Nothing scrolled it before, so streamed text, tool cards and the approval gate landed below the fold, and the Scroll to bottom button never appeared because content growing fires no scroll event.
