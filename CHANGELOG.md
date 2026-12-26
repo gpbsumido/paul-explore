@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-26 - version 9.5.17
+
+- A store's Tax tab groups sales into months that start at midnight in your time zone, and says so under Remittance history. It cut the UTC timestamp, so a 9pm June 30 sale in Toronto counted in July. Sales are still stored in UTC. The store page's Sales, Alerts and Promotions tabs still use the store's zone.
+- The operator write-up has a dated update on it, and its overview names the Tax tab as the one that follows the viewer.
+
 ## 2026-12-26 - version 9.5.16
 
 - The budget starts its billing cycle and its week, month and year history at midnight in your own time zone, and says which. They were cut at midnight UTC while expenses are entered on the local clock, so in Toronto anything after 7pm (8pm in summer) on the last day of a month counted in the next one, and the same went for the evening before the cycle start day and Sunday evenings in the weekly view. Expenses are still stored in UTC. The "This cycle" card reads "since 9/1/2026, midnight Toronto time", and the history ends with a line naming the zone.
